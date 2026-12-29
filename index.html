@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Willow &amp; Brew — Isometric Café</title>
+<style>
+  :root {
+    --line: #5A3936;
+    --cream: #FFF7EA;
+    --cream-deep: #F6E6CE;
+    --amber: #E59A4B;
+    --honey: #C9864C;
+    --sage: #7E9A68;
+    --blush: #E47F7B;
+    --plum-soft: #7B5652;
+    --glass: rgba(255, 248, 236, 0.90);
+    --shadow: 0 6px 18px rgba(90, 57, 54, 0.16);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+    background: #F4D8B1;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
+    color: var(--line);
+    touch-action: manipulation;
+  }
+  #gameCanvas {
+    position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block;
+    cursor: pointer;
+  }
+
+  /* Top Floating HUD */
+  .hud-top {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: 10px; right: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; pointer-events: none; z-index: 10;
+  }
+  .hud-group { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+  .pill {
+    background: var(--glass);
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 5px;
+    box-shadow: 0 3px 0 rgba(90, 57, 54, 0.18);
+    backdrop-filter: blur(6px);
+  }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--glass);
+    border: 2px solid var(--line);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; position: relative;
+    box-shadow: 0 3px 0 rgba(90, 57, 54, 0.18);
+    transition: transform 0.1s ease;
+    padding: 0; color: var(--line);
+  }
+  .icon-btn:active { transform: translateY(2px); }
+  .icon-btn.active { background: #FFE2A8; }
+  .notif-dot {
+    position: absolute; top: -2px; right: -2px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--blush); border: 2px solid var(--cream);
+    display: none;
+  }
+  .notif-dot.show { display: block; }
+
+  /* Tray Pill */
+  .tray-pill {
+    background: var(--glass);
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 8px;
+    display: inline-flex; align-items: center; gap: 5px;
+    box-shadow: 0 3px 0 rgba(90, 57, 54, 0.18);
+  }
+  .tray-slot {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1.5px dashed #B58C77;
+    background: rgba(255, 255, 255, 0.65);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .tray-slot.filled { border-style: solid; border-color: var(--line); background: #FFFDF8; }
+  .tray-clear {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 1.5px solid var(--line); background: #FCE0DC;
+    color: var(--line); font-weight: 800; font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0;
+  }
+
+  /* Bottom Floating Action Bar (Night Mode / Decorate Mode) */
+  .bottom-bar {
+    position: fixed;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 12px; right: 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    pointer-events: none; z-index: 12;
+  }
+  .cta-row {
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+    pointer-events: auto;
+  }
+  .btn-cozy {
+    background: var(--cream);
+    border: 2.5px solid var(--line);
+    border-radius: 16px;
+    padding: 10px 16px;
+    font-size: 14px; font-weight: 800; color: var(--line);
+    display: inline-flex; align-items: center; gap: 7px;
+    box-shadow: 0 4px 0 var(--line);
+    cursor: pointer; transition: transform 0.1s ease;
+  }
+  .btn-cozy:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--line); }
+  .btn-cozy.primary { background: #FFD68A; }
+  .btn-cozy.sage { background: #CFE0B8; }
+  .btn-cozy.blush { background: #FBCBC7; }
+
+  /* Decorate Drawer */
+  .decor-drawer {
+    width: 100%; max-width: 440px;
+    background: var(--glass);
+    border: 2.5px solid var(--line);
+    border-radius: 20px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+    pointer-events: auto;
+    display: none;
+  }
+  .decor-drawer.show { display: block; }
+  .decor-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; font-size: 13px; font-weight: 800;
+  }
+  .decor-strip {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+  }
+  .crate-item {
+    min-width: 78px; background: #FFFDF8;
+    border: 2px solid var(--line); border-radius: 14px;
+    padding: 6px; text-align: center; cursor: pointer;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .crate-item.selected { background: #FFE2A8; box-shadow: 0 0 0 2px var(--amber); }
+  .item-actions {
+    display: none; gap: 6px; justify-content: center; margin-top: 8px;
+  }
+  .item-actions.show { display: flex; }
+  .mini-btn {
+    padding: 6px 11px; border-radius: 12px;
+    border: 2px solid var(--line); background: #FFFDF8;
+    font-size: 12px; font-weight: 800; color: var(--line); cursor: pointer;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: max(58px, calc(env(safe-area-inset-top) + 48px));
+    left: 50%; transform: translateX(-50%) translateY(-10px);
+    background: var(--cream); border: 2px solid var(--line);
+    border-radius: 999px; padding: 6px 14px;
+    font-size: 12.5px; font-weight: 800;
+    box-shadow: var(--shadow);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 25; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Modal Overlay (CozyNet Browser & Scrapbook) */
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(54, 33, 31, 0.56);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+    padding: 14px; z-index: 30;
+  }
+  .modal-bg.show { display: flex; }
+
+  /* CozyNet Laptop Browser Window */
+  .browser-win {
+    width: 100%; max-width: 430px; max-height: 86dvh;
+    background: #FFF9EF;
+    border: 3px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 14px 36px rgba(45, 25, 23, 0.35);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .browser-chrome {
+    background: #F1DEC5;
+    border-bottom: 2.5px solid var(--line);
+    padding: 8px 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .win-dots { display: flex; gap: 5px; }
+  .win-dot {
+    width: 11px; height: 11px; border-radius: 50%;
+    border: 1.5px solid var(--line);
+  }
+  .url-bar {
+    flex: 1; background: #FFFDF8;
+    border: 1.5px solid var(--line); border-radius: 999px;
+    padding: 4px 10px; font-size: 11.5px; font-weight: 700;
+    color: var(--plum-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .close-x {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid var(--line); background: #FBCBC7;
+    font-weight: 900; color: var(--line); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .browser-banner {
+    background: linear-gradient(135deg, #FFE4B5, #F9CBB8);
+    border-bottom: 2px solid var(--line);
+    padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .browser-banner h2 { margin: 0; font-size: 16px; }
+  .browser-banner p { margin: 2px 0 0; font-size: 11.5px; color: var(--plum-soft); font-weight: 600; }
+  .browser-tabs {
+    display: flex; gap: 6px; padding: 10px 12px 6px;
+    background: #FFF9EF;
+  }
+  .tab-btn {
+    flex: 1; padding: 7px 6px; border-radius: 12px;
+    border: 2px solid var(--line); background: #F7EAD7;
+    font-size: 12px; font-weight: 800; color: var(--line); cursor: pointer;
+  }
+  .tab-btn.active { background: #FFD68A; }
+  .shop-list {
+    flex: 1; overflow-y: auto; padding: 8px 12px 12px;
+    display: grid; grid-template-columns: 1fr; gap: 8px;
+  }
+  .shop-card {
+    background: #FFFDF8; border: 2px solid var(--line);
+    border-radius: 15px; padding: 9px 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .shop-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: #FBF0DF; border: 1.5px solid #D9BE9E;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .shop-info { flex: 1; min-width: 0; }
+  .shop-title { font-size: 13.5px; font-weight: 800; }
+  .shop-desc { font-size: 11.5px; color: var(--plum-soft); margin-top: 2px; line-height: 1.25; }
+  .buy-btn {
+    padding: 7px 11px; border-radius: 12px;
+    border: 2px solid var(--line); background: #CFE0B8;
+    font-size: 12px; font-weight: 800; color: var(--line);
+    cursor: pointer; white-space: nowrap;
+  }
+  .buy-btn:disabled { background: #E9DEC9; color: #9A837A; cursor: default; }
+  .browser-footer {
+    border-top: 2px solid var(--line);
+    background: #F6E6CE; padding: 10px 12px;
+    display: flex; gap: 8px; justify-content: space-between;
+  }
+  .browser-footer .btn-cozy { flex: 1; justify-content: center; padding: 9px 10px; font-size: 13px; }
+
+  /* Scrapbook Modal */
+  .scrap-card {
+    background: #FFFDF8; border: 2px solid var(--line);
+    border-radius: 16px; padding: 12px; margin-bottom: 10px;
+    box-shadow: 0 3px 0 rgba(90, 57, 54, 0.12);
+  }
+  .scrap-card.locked { opacity: 0.6; background: #F4E9D8; }
+  .scrap-date { font-size: 11px; font-weight: 800; color: var(--amber); text-transform: uppercase; }
+  .scrap-title { font-size: 14px; font-weight: 800; margin: 2px 0 4px; }
+  .scrap-note { font-size: 12.5px; line-height: 1.4; color: var(--plum-soft); }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- Top Floating HUD -->
+<div class="hud-top">
+  <div class="hud-group">
+    <div class="pill" id="dayPill">Day 1 &bull; 0/6</div>
+    <div class="pill" id="heartPill">
+      <svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.6-9.1C.9 8.6 2.8 5 6.4 5c2.1 0 3.7 1.1 4.6 2.5C11.9 6.1 13.5 5 15.6 5c3.6 0 5.5 3.6 4 6.9C19.5 16.3 12 21 12 21z" fill="#E47F7B" stroke="#5A3936" stroke-width="2"/></svg>
+      <span id="heartCount">10</span>
+    </div>
+  </div>
+
+  <div class="hud-group">
+    <div class="tray-pill" id="trayPill"></div>
+  </div>
+
+  <div class="hud-group">
+    <button class="icon-btn" id="btnDecorate" title="Decorate Café">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/></svg>
+    </button>
+    <button class="icon-btn" id="btnScrapbook" title="Scrapbook">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span class="notif-dot" id="scrapDot"></span>
+    </button>
+    <button class="icon-btn" id="btnLights" title="Fairy Lights">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+    </button>
+    <button class="icon-btn" id="btnAudio" title="Sound">
+      <svg id="audioIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Bottom Controls (Night Mode CTA & Decorate Drawer) -->
+<div class="bottom-bar">
+  <div class="cta-row" id="nightCta" style="display:none;">
+    <button class="btn-cozy primary" id="btnOpenLaptop">Open Laptop (CozyNet)</button>
+    <button class="btn-cozy sage" id="btnStartNextDay">Open Next Day</button>
+  </div>
+
+  <div class="decor-drawer" id="decorDrawer">
+    <div class="decor-header">
+      <span id="decorStatus">Tap an item, then tap a glowing tile!</span>
+      <button class="mini-btn" id="btnDoneDecor">Done</button>
+    </div>
+    <div class="decor-strip" id="crateStrip"></div>
+    <div class="item-actions" id="itemActions">
+      <button class="mini-btn" id="btnActStyle">Style</button>
+      <button class="mini-btn" id="btnActMove">Move</button>
+      <button class="mini-btn" id="btnActStore">Store</button>
+    </div>
+  </div>
+</div>
+
+<!-- CozyNet Laptop Browser Modal -->
+<div class="modal-bg" id="browserModal">
+  <div class="browser-win">
+    <div class="browser-chrome">
+      <div class="win-dots">
+        <span class="win-dot" style="background:#E47F7B;"></span>
+        <span class="win-dot" style="background:#F2C46D;"></span>
+        <span class="win-dot" style="background:#93B874;"></span>
+      </div>
+      <div class="url-bar">cozynet://willow-supply.shop</div>
+      <button class="close-x" id="closeBrowser">&times;</button>
+    </div>
+    <div class="browser-banner">
+      <div>
+        <h2>CozyNet Café Supply</h2>
+        <p id="shopSummary">Closing time! Treat your café to something warm.</p>
+      </div>
+      <div class="pill" style="background:#FFFDF8;">
+        <svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.6-9.1C.9 8.6 2.8 5 6.4 5c2.1 0 3.7 1.1 4.6 2.5C11.9 6.1 13.5 5 15.6 5c3.6 0 5.5 3.6 4 6.9C19.5 16.3 12 21 12 21z" fill="#E47F7B" stroke="#5A3936" stroke-width="2"/></svg>
+        <span id="shopHearts">10</span>
+      </div>
+    </div>
+    <div class="browser-tabs">
+      <button class="tab-btn active" data-tab="tables">Tables</button>
+      <button class="tab-btn" data-tab="decor">Decor</button>
+      <button class="tab-btn" data-tab="upgrades">Upgrades</button>
+    </div>
+    <div class="shop-list" id="shopList"></div>
+    <div class="browser-footer">
+      <button class="btn-cozy" id="btnBrowserDecor">Decorate Café</button>
+      <button class="btn-cozy sage" id="btnBrowserNextDay">Open Next Day</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scrapbook Modal -->
+<div class="modal-bg" id="scrapModal">
+  <div class="browser-win">
+    <div class="browser-chrome">
+      <div class="win-dots">
+        <span class="win-dot" style="background:#E47F7B;"></span>
+        <span class="win-dot" style="background:#F2C46D;"></span>
+      </div>
+      <div class="url-bar">Willow &amp; Brew — Polaroid Scrapbook</div>
+      <button class="close-x" id="closeScrap">&times;</button>
+    </div>
+    <div class="shop-list" id="scrapList" style="padding-top:12px;"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ==========================================================
+  // CUSTOMIZE YOUR PERSONAL SCRAPBOOK NOTES HERE!
+  // ==========================================================
+  var SCRAPBOOK_NOTES = [
+    {
+      id: 'welcome',
+      title: 'Grand Opening!',
+      unlockText: 'Unlocked on Day 1',
+      note: 'Welcome to Willow & Brew! No timers, no burnt coffee—just warm sunlight, good books, and a very sleepy Shiba.'
+    },
+    {
+      id: 'first_day',
+      title: 'First Evening Glow',
+      unlockText: 'Finish Day 1',
+      note: 'You survived your first cozy shift! Open the glowing laptop on the counter to order new tables or cute decor.'
+    },
+    {
+      id: 'new_table',
+      title: 'Room for One More',
+      unlockText: 'Buy an extra bistro table',
+      note: 'Nothing beats the sound of quiet chatter and clinking mugs by the sunlit window.'
+    },
+    {
+      id: 'parcel_opened',
+      title: 'Special Delivery!',
+      unlockText: 'Open a Mystery Parcel',
+      note: 'A tiny surprise just for you. (Swap this note in index.html for an inside joke or date-night coupon!)'
+    },
+    {
+      id: 'day_three',
+      title: 'Neighborhood Favorite',
+      unlockText: 'Reach Day 3',
+      note: 'The regulars say this is the coziest little bookstore café in town—and they are 100% right.'
+    }
+  ];
+
+  // ==========================================================
+  // CATALOG DEFINITIONS
+  // ==========================================================
+  var EXTRA_TABLES = [
+    { id: 'tbl_window', name: 'Sunlit Window Table', cost: 14, desc: 'Seats a guest by the golden window (+2 daily guests).', gx: 0.75, gy: 2.35, style: 'oak' },
+    { id: 'tbl_corner', name: 'Bookshelf Corner Table', cost: 20, desc: 'Cozy reading nook near the books (+2 daily guests).', gx: 4.9, gy: 3.1, style: 'walnut' },
+    { id: 'tbl_lounge', name: 'Velvet Lounge Table', cost: 28, desc: 'Plush sunlit table for slow afternoons (+2 daily guests).', gx: 4.6, gy: 4.85, style: 'velvet' }
+  ];
+
+  var DECOR_CATALOG = [
+    { id: 'rug', name: 'Woven Floor Rug', cost: 8, type: 'floor', desc: 'Warm woven rug. Place near the Shiba for happy vibes!', variants: ['#D98B7C', '#8DA378', '#E2B46D'] },
+    { id: 'monstera', name: 'Potted Monstera', cost: 10, type: 'floor', desc: 'Blooms tiny golden buds when placed near the window!', variants: ['#C96F4B', '#7B938C', '#D8B184'] },
+    { id: 'lamp', name: 'Vintage Floor Lamp', cost: 12, type: 'floor', desc: 'Casts a soft golden halo in the evening.', variants: ['#F2C97D', '#E8A598', '#A7C19A'] },
+    { id: 'armchair', name: 'Reading Armchair', cost: 16, type: 'floor', desc: 'A squishy corner chair for daydreaming.', variants: ['#C97D63', '#7E9A68', '#D9A85B'] },
+    { id: 'wallart', name: 'Botanical Frame', cost: 10, type: 'wall', desc: 'Framed watercolor print for the café wall.', variants: ['#9CB380', '#E59A6B', '#92A8C2'] },
+    { id: 'scarf', name: 'Shiba Cozy Scarf', cost: 9, type: 'shiba', desc: 'Wraps your sleepy Shiba Inu in a knitted scarf!', variants: ['#D9655B', '#7E9A68', '#E5A94B'] }
+  ];
+
+  var UPGRADES = [
+    { id: 'fast_brew', name: 'Copper Espresso Boiler', cost: 18, desc: 'Brews Coffee & Matcha 40% faster.' },
+    { id: 'tray3', name: 'Large Oak Tray (3 Slots)', cost: 24, desc: 'Carry 3 items at once!' },
+    { id: 'parcel', name: 'Mystery Morning Parcel', cost: 10, desc: 'Arrives on your doormat tomorrow with bonus hearts!', repeatable: true }
+  ];
+
+  // ==========================================================
+  // PERSISTENT STATE
+  // ==========================================================
+  var SAVE_KEY = 'willow_brew_iso_v4';
+  var defaultState = {
+    day: 1,
+    hearts: 12,
+    lightsOn: true,
+    soundOn: true,
+    ownedTables: [],
+    ownedUpgrades: [],
+    parcelPending: false,
+    crate: ['rug'], // start with 1 free rug in crate so Decorate Mode is immediately fun!
+    placedDecor: [
+      { uid: 'd_init_1', itemId: 'monstera', gx: 1, gy: 4, variant: 0 }
+    ],
+    shibaScarf: false,
+    shibaScarfVariant: 0,
+    unlockedNotes: ['welcome'],
+    unreadNotes: false
+  };
+
+  function loadState() {
+    try {
+      var raw = window.localStorage.getItem(SAVE_KEY);
+      if (!raw) return JSON.parse(JSON.stringify(defaultState));
+      var parsed = JSON.parse(raw);
+      var merged = JSON.parse(JSON.stringify(defaultState));
+      for (var k in parsed) {
+        if (parsed.hasOwnProperty(k)) merged[k] = parsed[k];
+      }
+      return merged;
+    } catch (e) {
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+    } catch (e) {}
+  }
+
+  var S = loadState();
+
+  // ==========================================================
+  // WEB AUDIO SYNTH (Safe Lazy Init)
+  // ==========================================================
+  var audioCtx = null;
+  function getAudio() {
+    if (!S.soundOn) return null;
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+
+  function playTone(freq, dur, type, vol, slide) {
+    var ctx = getAudio();
+    if (!ctx) return;
+    try {
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(slide, ctx.currentTime + dur);
+      gain.gain.setValueAtTime(vol || 0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function sfxPop() { playTone(520, 0.09, 'triangle', 0.09, 760); }
+  function sfxChime() {
+    playTone(587, 0.16, 'sine', 0.08);
+    setTimeout(function() { playTone(880, 0.24, 'sine', 0.08); }, 80);
+  }
+  function sfxBark() {
+    playTone(360, 0.08, 'triangle', 0.09, 540);
+    setTimeout(function() { playTone(420, 0.09, 'triangle', 0.08, 600); }, 100);
+  }
+  function sfxBuy() {
+    playTone(523, 0.12, 'triangle', 0.08);
+    setTimeout(function() { playTone(659, 0.12, 'triangle', 0.08); }, 70);
+    setTimeout(function() { playTone(784, 0.2, 'triangle', 0.09); }, 140);
+  }
+
+  // ==========================================================
+  // RUNTIME GAME STATE
+  // ==========================================================
+  var canvas = document.getElementById('gameCanvas');
+  var ctx = canvas.getContext('2d');
+  var W = 390, H = 844, DPR = 1;
+  var TILE_W = 64, TILE_H = 34, ORIGIN_X = 195, ORIGIN_Y = 300;
+  var camZoom = 1, targetZoom = 1;
+  var GRID_N = 6;
+
+  var phase = 'day'; // 'day' | 'night' | 'decorate'
+  var servedToday = 0;
+  var dayQuota = 6;
+  var tray = [];
+  var maxTray = function() { return S.ownedUpgrades.indexOf('tray3') >= 0 ? 3 : 2; };
+
+  // Stations (6x6 isometric grid)
+  var STATIONS = [
+    { id: 'coffee',  label: 'Coffee',  gx: 2.2, gy: 0.7, standX: 2.2, standY: 1.5, brewTime: 2.4, progress: 0, brewing: false, ready: false },
+    { id: 'matcha',  label: 'Matcha',  gx: 3.8, gy: 0.7, standX: 3.8, standY: 1.5, brewTime: 2.6, progress: 0, brewing: false, ready: false },
+    { id: 'pastry',  label: 'Pastry',  gx: 0.7, gy: 1.1, standX: 1.5, standY: 1.4, brewTime: 0 },
+    { id: 'book',    label: 'Book',    gx: 5.1, gy: 1.5, standX: 4.3, standY: 1.8, brewTime: 0 },
+    { id: 'counter', label: 'Counter', gx: 2.3, gy: 3.7, standX: 2.6, standY: 2.9, brewTime: 0 },
+    { id: 'shiba',   label: 'Shiba',   gx: 3.55, gy: 2.45, standX: 3.1, standY: 2.5, brewTime: 0 }
+  ];
+
+  // Base tables + purchased extra tables
+  var BASE_TABLES = [
+    { id: 'tbl_base1', gx: 0.85, gy: 4.35, style: 'oak' },
+    { id: 'tbl_base2', gx: 4.25, gy: 4.15, style: 'oak' }
+  ];
+
+  function getActiveTables() {
+    var list = BASE_TABLES.slice();
+    for (var i = 0; i < EXTRA_TABLES.length; i++) {
+      if (S.ownedTables.indexOf(EXTRA_TABLES[i].id) >= 0) {
+        list.push(EXTRA_TABLES[i]);
+      }
+    }
+    return list;
+  }
+
+  function recalcQuota() {
+    dayQuota = 6 + S.ownedTables.length * 2;
+  }
+
+  // Barista
+  var barista = {
+    gx: 2.8, gy: 2.4,
+    tx: 2.8, ty: 2.4,
+    facing: 1,
+    walkPhase: 0,
+    moving: false,
+    pendingAction: null,
+    speedBoost: 0,
+    hop: 0
+  };
+
+  // Shiba
+  var shiba = { happy: 0, zTimer: 0 };
+
+  // Customers (queue + seated)
+  var queue = [];
+  var seated = [];
+  var spawnTimer = 0.6;
+  var totalSpawnedToday = 0;
+  var CUST_PALETTES = [
+    { hair: '#5A3936', coat: '#D9807A', bun: true },
+    { hair: '#4B4453', coat: '#7E9A68', bun: false },
+    { hair: '#7A4E38', coat: '#E2A856', bun: false },
+    { hair: '#3F4F5F', coat: '#8FA3C4', bun: true },
+    { hair: '#6A413B', coat: '#C48FB0', bun: false }
+  ];
+  var ITEM_IDS = ['coffee', 'matcha', 'pastry', 'book'];
+
+  // Particles & Floating Texts
+  var particles = [];
+  var dustMotes = [];
+  for (var m = 0; m < 18; m++) {
+    dustMotes.push({ x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 2.2, s: 0.2 + Math.random() * 0.4, p: Math.random() * 6.28 });
+  }
+
+  // Decorate Mode State
+  var selectedCrateIdx = -1;
+  var selectedPlacedUid = null;
+  var movingPlacedUid = null;
+  var DECOR_TILES = [
+    { gx: 1, gy: 2 }, { gx: 1, gy: 3 }, { gx: 1, gy: 4 },
+    { gx: 2, gy: 2 }, { gx: 3, gy: 1 }, { gx: 4, gy: 2 },
+    { gx: 4, gy: 3 }, { gx: 3, gy: 4 }, { gx: 3, gy: 5 }
+  ];
+  var WALL_SLOTS = [
+    { gx: 0.1, gy: 3.1, side: 'left' },
+    { gx: 2.9, gy: 0.1, side: 'right' }
+  ];
+
+  // ==========================================================
+  // HELPERS
+  // ==========================================================
+  function drawRoundRect(c, x, y, w, h, r) {
+    var rad = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.arcTo(x + w, y, x + w, y + h, rad);
+    c.arcTo(x + w, y + h, x, y + h, rad);
+    c.arcTo(x, y + h, x, y, rad);
+    c.arcTo(x, y, x + w, y, rad);
+    c.closePath();
+  }
+
+  function iso(gx, gy, gz) {
+    var z = gz || 0;
+    return {
+      x: ORIGIN_X + (gx - gy) * (TILE_W * 0.5),
+      y: ORIGIN_Y + (gx + gy) * (TILE_H * 0.5) - z
+    };
+  }
+
+  function screenToGrid(sx, sy) {
+    var dx = (sx - ORIGIN_X) / (TILE_W * 0.5);
+    var dy = (sy - ORIGIN_Y) / (TILE_H * 0.5);
+    return { gx: (dx + dy) * 0.5, gy: (dy - dx) * 0.5 };
+  }
+
+  function showToast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function() { el.classList.remove('show'); }, 2200);
+  }
+
+  function unlockNote(id) {
+    if (S.unlockedNotes.indexOf(id) < 0) {
+      S.unlockedNotes.push(id);
+      S.unreadNotes = true;
+      saveState();
+      updateHud();
+    }
+  }
+
+  function spawnSparkles(x, y, color, count) {
+    var n = count || 8;
+    for (var i = 0; i < n; i++) {
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.4;
+      var spd = 28 + Math.random() * 44;
+      particles.push({
+        x: x, y: y,
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 20,
+        life: 0.7 + Math.random() * 0.35, maxLife: 1.0,
+        color: color || '#FFD27A', size: 3 + Math.random() * 3, kind: 'dot'
+      });
+    }
+  }
+
+  function spawnFloatText(x, y, text, color) {
+    particles.push({
+      x: x, y: y, vx: 0, vy: -34,
+      life: 1.15, maxLife: 1.15,
+      text: text, color: color || '#5A3936', kind: 'text'
+    });
+  }
+
+  // ==========================================================
+  // RESIZE & TIGHT FULL-BLEED PORTRAIT CAMERA
+  // ==========================================================
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    updateCameraMetrics();
+  }
+
+  function updateCameraMetrics() {
+    // Tightly fill portrait width (~98% of screen width for the 6x6 room)
+    var baseTileW = Math.min((W * 1.04) / GRID_N, (H * 0.54) / GRID_N);
+    TILE_W = baseTileW * camZoom;
+    TILE_H = TILE_W * 0.52;
+    ORIGIN_X = W * 0.5;
+    // Center room slightly lower to give tall architectural walls & HUD breathing room
+    ORIGIN_Y = H * 0.52 - (GRID_N * TILE_H * 0.44);
+  }
+
+  // ==========================================================
+  // GAMEPLAY LOGIC
+  // ==========================================================
+  function startNewDay() {
+    recalcQuota();
+    phase = 'day';
+    servedToday = 0;
+    totalSpawnedToday = 0;
+    queue = [];
+    seated = [];
+    tray = [];
+    spawnTimer = 0.5;
+    targetZoom = 1.0;
+    for (var i = 0; i < STATIONS.length; i++) {
+      STATIONS[i].brewing = false;
+      STATIONS[i].ready = false;
+      STATIONS[i].progress = 0;
+    }
+    if (S.day >= 3) unlockNote('day_three');
+    closeModals();
+    document.getElementById('nightCta').style.display = 'none';
+    document.getElementById('decorDrawer').classList.remove('show');
+    document.getElementById('btnDecorate').classList.remove('active');
+    updateHud();
+    showToast('Good morning! Day ' + S.day + ' is open');
+    sfxChime();
+  }
+
+  function enterNightMode() {
+    phase = 'night';
+    S.lightsOn = true;
+    unlockNote('first_day');
+    saveState();
+    document.getElementById('nightCta').style.display = 'flex';
+    updateHud();
+    showToast('Closing time! Tap the glowing laptop to shop');
+    sfxChime();
+  }
+
+  function spawnCustomer() {
+    if (totalSpawnedToday >= dayQuota || queue.length >= 4) return;
+    totalSpawnedToday++;
+    var pal = CUST_PALETTES[Math.floor(Math.random() * CUST_PALETTES.length)];
+    var want = ITEM_IDS[Math.floor(Math.random() * ITEM_IDS.length)];
+    // Occasional 2-item order from Day 2+
+    var wants = [want];
+    if (S.day >= 2 && Math.random() < 0.35) {
+      var want2 = ITEM_IDS[Math.floor(Math.random() * ITEM_IDS.length)];
+      if (want2 !== want) wants.push(want2);
+    }
+    var idx = queue.length;
+    queue.push({
+      gx: 1.55 - idx * 0.48,
+      gy: 5.8 + idx * 0.45,
+      tx: 1.85,
+      ty: 4.45 + idx * 0.62,
+      pal: pal,
+      wants: wants,
+      bob: Math.random() * 6.28
+    });
+  }
+
+  function commandBarista(st) {
+    barista.tx = st.standX;
+    barista.ty = st.standY;
+    barista.pendingAction = st.id;
+    barista.moving = true;
+    if (st.standX < barista.gx - 0.05) barista.facing = -1;
+    else if (st.standX > barista.gx + 0.05) barista.facing = 1;
+  }
+
+  function arriveAtStation(id) {
+    barista.hop = 1.0;
+    var st = null;
+    for (var i = 0; i < STATIONS.length; i++) if (STATIONS[i].id === id) st = STATIONS[i];
+    if (!st) return;
+    var p = iso(st.gx, st.gy, 28);
+
+    if (id === 'shiba') {
+      barista.speedBoost = 5.5;
+      shiba.happy = 2.0;
+      sfxBark();
+      spawnSparkles(p.x, p.y, '#FFE08A', 10);
+      spawnFloatText(p.x, p.y - 14, 'Zoomies!', '#D97B48');
+      return;
+    }
+
+    if (id === 'coffee' || id === 'matcha') {
+      if (st.ready) {
+        if (tray.length < maxTray()) {
+          tray.push(id);
+          st.ready = false; st.progress = 0;
+          sfxPop();
+          spawnSparkles(p.x, p.y, '#FFF2C6', 6);
+          updateHud();
+        } else {
+          showToast('Tray is full! Serve or tap a slot to drop');
+        }
+      } else if (!st.brewing) {
+        st.brewing = true;
+        st.progress = 0;
+        sfxPop();
+      }
+      return;
+    }
+
+    if (id === 'pastry' || id === 'book') {
+      if (tray.length < maxTray()) {
+        tray.push(id);
+        sfxPop();
+        spawnSparkles(p.x, p.y, '#FFE2A8', 6);
+        updateHud();
+      } else {
+        showToast('Tray is full!');
+      }
+      return;
+    }
+
+    if (id === 'counter') {
+      if (phase === 'night') {
+        openBrowserModal();
+        return;
+      }
+      if (queue.length === 0) return;
+      var front = queue[0];
+      var servedAny = false;
+      for (var w = front.wants.length - 1; w >= 0; w--) {
+        var idxInTray = tray.indexOf(front.wants[w]);
+        if (idxInTray >= 0) {
+          tray.splice(idxInTray, 1);
+          front.wants.splice(w, 1);
+          servedAny = true;
+        }
+      }
+      if (!servedAny) {
+        showToast('Need ' + front.wants.join(' + ') + '!');
+        return;
+      }
+      sfxChime();
+      updateHud();
+
+      if (front.wants.length === 0) {
+        // Complete order!
+        var reward = 3;
+        S.hearts += reward;
+        servedToday++;
+        saveState();
+        spawnSparkles(p.x, p.y - 10, '#E47F7B', 12);
+        spawnFloatText(p.x, p.y - 22, '+' + reward + ' ♥', '#D45B57');
+
+        // Send customer to an open bistro table!
+        var guest = queue.shift();
+        var tables = getActiveTables();
+        var freeTable = null;
+        for (var t = 0; t < tables.length; t++) {
+          var taken = false;
+          for (var s = 0; s < seated.length; s++) {
+            if (seated[s].tableId === tables[t].id) taken = true;
+          }
+          if (!taken) { freeTable = tables[t]; break; }
+        }
+        if (freeTable) {
+          seated.push({
+            gx: guest.gx, gy: guest.gy,
+            tx: freeTable.gx + 0.28, ty: freeTable.gy + 0.28,
+            tableId: freeTable.id,
+            pal: guest.pal,
+            stay: 9.0,
+            tipped: false
+          });
+        }
+        updateHud();
+
+        if (servedToday >= dayQuota) {
+          setTimeout(function() {
+            if (phase === 'day') enterNightMode();
+          }, 900);
+        }
+      } else {
+        spawnSparkles(p.x, p.y - 8, '#FFE08A', 7);
+      }
+    }
+  }
+
+  // ==========================================================
+  // UPDATE LOOP
+  // ==========================================================
+  var lastTime = performance.now();
+  var clockT = 0;
+
+  function update(dt) {
+    clockT += dt;
+    camZoom += (targetZoom - camZoom) * Math.min(1, dt * 6);
+    updateCameraMetrics();
+
+    // Update brewing stations
+    var speedMul = S.ownedUpgrades.indexOf('fast_brew') >= 0 ? 1.45 : 1.0;
+    for (var i = 0; i < STATIONS.length; i++) {
+      var st = STATIONS[i];
+      if (st.brewing) {
+        st.progress += (dt * speedMul) / st.brewTime;
+        if (st.progress >= 1) {
+          st.progress = 1;
+          st.brewing = false;
+          st.ready = true;
+          var p = iso(st.gx, st.gy, 34);
+          spawnSparkles(p.x, p.y, '#FFE29A', 6);
+          // Auto-collect if barista is right next to it and tray has room
+          if (Math.hypot(barista.gx - st.standX, barista.gy - st.standY) < 0.7 && tray.length < maxTray()) {
+            tray.push(st.id);
+            st.ready = false; st.progress = 0;
+            sfxPop();
+            updateHud();
+          }
+        }
+      }
+    }
+
+    // Barista movement
+    if (barista.speedBoost > 0) barista.speedBoost = Math.max(0, barista.speedBoost - dt);
+    if (barista.hop > 0) barista.hop = Math.max(0, barista.hop - dt * 3.5);
+    var dx = barista.tx - barista.gx;
+    var dy = barista.ty - barista.gy;
+    var dist = Math.hypot(dx, dy);
+    if (dist > 0.05) {
+      var spd = barista.speedBoost > 0 ? 4.4 : 2.85;
+      var step = Math.min(dist, spd * dt);
+      barista.gx += (dx / dist) * step;
+      barista.gy += (dy / dist) * step;
+      barista.walkPhase += dt * (barista.speedBoost > 0 ? 16 : 11);
+      barista.moving = true;
+    } else {
+      barista.moving = false;
+      if (barista.pendingAction) {
+        var act = barista.pendingAction;
+        barista.pendingAction = null;
+        arriveAtStation(act);
+      }
+    }
+
+    // Shiba
+    if (shiba.happy > 0) shiba.happy = Math.max(0, shiba.happy - dt);
+    shiba.zTimer += dt;
+
+    // Customer spawning & queue stepping
+    if (phase === 'day') {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0 && queue.length < 4 && totalSpawnedToday < dayQuota) {
+        spawnCustomer();
+        spawnTimer = 2.6;
+      }
+    }
+    for (var q = 0; q < queue.length; q++) {
+      var c = queue[q];
+      c.tx = 1.85;
+      c.ty = 4.35 + q * 0.56;
+      c.gx += (c.tx - c.gx) * Math.min(1, dt * 4);
+      c.gy += (c.ty - c.gy) * Math.min(1, dt * 4);
+      c.bob += dt * 4;
+    }
+
+    // Seated guests
+    for (var s = seated.length - 1; s >= 0; s--) {
+      var g = seated[s];
+      g.gx += (g.tx - g.gx) * Math.min(1, dt * 3);
+      g.gy += (g.ty - g.gy) * Math.min(1, dt * 3);
+      g.stay -= dt;
+      if (!g.tipped && g.stay < 4.5) {
+        g.tipped = true;
+        S.hearts += 1;
+        saveState();
+        updateHud();
+        var gp = iso(g.gx, g.gy, 34);
+        spawnFloatText(gp.x, gp.y, '+1 ♥ tip', '#D97B48');
+      }
+      if (g.stay <= 0) seated.splice(s, 1);
+    }
+
+    // Particles
+    for (var k = particles.length - 1; k >= 0; k--) {
+      var pt = particles[k];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(k, 1);
+    }
+  }
+
+  // ==========================================================
+  // DRAWING PRIMITIVES (Golden-Hour Anime Aesthetic)
+  // ==========================================================
+  var LINE = '#5A3936';
+
+  function drawIsoBox(gx, gy, w, d, h, topCol, leftCol, rightCol) {
+    var p0 = iso(gx, gy, 0);
+    var p1 = iso(gx + w, gy, 0);
+    var p2 = iso(gx + w, gy + d, 0);
+    var p3 = iso(gx, gy + d, 0);
+    var t0 = { x: p0.x, y: p0.y - h };
+    var t1 = { x: p1.x, y: p1.y - h };
+    var t2 = { x: p2.x, y: p2.y - h };
+    var t3 = { x: p3.x, y: p3.y - h };
+
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = LINE;
+
+    // Left face
+    ctx.fillStyle = leftCol;
+    ctx.beginPath();
+    ctx.moveTo(t3.x, t3.y); ctx.lineTo(t2.x, t2.y);
+    ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Right face
+    ctx.fillStyle = rightCol;
+    ctx.beginPath();
+    ctx.moveTo(t2.x, t2.y); ctx.lineTo(t1.x, t1.y);
+    ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Top face
+    ctx.fillStyle = topCol;
+    ctx.beginPath();
+    ctx.moveTo(t0.x, t0.y); ctx.lineTo(t1.x, t1.y);
+    ctx.lineTo(t2.x, t2.y); ctx.lineTo(t3.x, t3.y);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+
+  function drawItemIcon(id, x, y, r) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = LINE;
+    if (id === 'coffee') {
+      ctx.fillStyle = '#FFFDF8';
+      drawRoundRect(ctx, -r*0.55, -r*0.35, r*1.0, r*0.8, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(r*0.48, 0, r*0.24, -1.3, 1.3); ctx.stroke();
+      ctx.fillStyle = '#9C5E3B';
+      ctx.beginPath(); ctx.ellipse(-r*0.05, -r*0.32, r*0.42, r*0.14, 0, 0, Math.PI*2); ctx.fill();
+    } else if (id === 'matcha') {
+      ctx.fillStyle = '#E8F0DA';
+      drawRoundRect(ctx, -r*0.55, -r*0.3, r*1.1, r*0.75, 5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#89AD62';
+      ctx.beginPath(); ctx.ellipse(0, -r*0.28, r*0.46, r*0.15, 0, 0, Math.PI*2); ctx.fill();
+    } else if (id === 'pastry') {
+      ctx.fillStyle = '#E8A555';
+      ctx.beginPath(); ctx.ellipse(0, 0, r*0.62, r*0.38, -0.2, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-r*0.2, -r*0.32); ctx.lineTo(-r*0.1, r*0.32);
+      ctx.moveTo(r*0.18, -r*0.3); ctx.lineTo(r*0.24, r*0.28); ctx.stroke();
+    } else if (id === 'book') {
+      ctx.fillStyle = '#7E9A68';
+      drawRoundRect(ctx, -r*0.52, -r*0.45, r*1.04, r*0.9, 3);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FFFDF8';
+      ctx.fillRect(-r*0.32, -r*0.3, r*0.64, r*0.6);
+      ctx.beginPath(); ctx.moveTo(0, -r*0.45); ctx.lineTo(0, r*0.45); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ==========================================================
+  // DRAW ROOM SHELL (Walls, Sunlit Window, Shelves, Fairy Lights)
+  // ==========================================================
+  function drawRoom() {
+    var isNight = (phase === 'night');
+    // Background gradient
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    if (isNight) {
+      grad.addColorStop(0, '#3D2B38');
+      grad.addColorStop(0.55, '#593C44');
+      grad.addColorStop(1, '#3B282E');
+    } else {
+      grad.addColorStop(0, '#FBE4BC');
+      grad.addColorStop(0.55, '#F3CFA0');
+      grad.addColorStop(1, '#DFAF82');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    var wallH = TILE_H * 4.5;
+    var p00 = iso(0, 0, 0), p60 = iso(GRID_N, 0, 0), p66 = iso(GRID_N, GRID_N, 0), p06 = iso(0, GRID_N, 0);
+
+    // Outer slab thickness
+    var slabH = 18;
+    ctx.lineWidth = 2.4; ctx.strokeStyle = LINE; ctx.lineJoin = 'round';
+    ctx.fillStyle = '#9D623C';
+    ctx.beginPath();
+    ctx.moveTo(p06.x, p06.y); ctx.lineTo(p66.x, p66.y);
+    ctx.lineTo(p66.x, p66.y + slabH); ctx.lineTo(p06.x, p06.y + slabH);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#7E4A2C';
+    ctx.beginPath();
+    ctx.moveTo(p66.x, p66.y); ctx.lineTo(p60.x, p60.y);
+    ctx.lineTo(p60.x, p60.y + slabH); ctx.lineTo(p66.x, p66.y + slabH);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Left Wall (x=0, y=0..6)
+    ctx.fillStyle = isNight ? '#D9C0A8' : '#FFF1D9';
+    ctx.beginPath();
+    ctx.moveTo(p00.x, p00.y); ctx.lineTo(p06.x, p06.y);
+    ctx.lineTo(p06.x, p06.y - wallH); ctx.lineTo(p00.x, p00.y - wallH);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Left Wainscoting
+    var wainH = wallH * 0.28;
+    ctx.fillStyle = isNight ? '#A47558' : '#D59C68';
+    ctx.beginPath();
+    ctx.moveTo(p00.x, p00.y); ctx.lineTo(p06.x, p06.y);
+    ctx.lineTo(p06.x, p06.y - wainH); ctx.lineTo(p00.x, p00.y - wainH);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Right Wall (y=0, x=0..6)
+    ctx.fillStyle = isNight ? '#CBAE97' : '#F8E3C4';
+    ctx.beginPath();
+    ctx.moveTo(p00.x, p00.y); ctx.lineTo(p60.x, p60.y);
+    ctx.lineTo(p60.x, p60.y - wallH); ctx.lineTo(p00.x, p00.y - wallH);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Right Wainscoting
+    ctx.fillStyle = isNight ? '#8D6147' : '#C28958';
+    ctx.beginPath();
+    ctx.moveTo(p00.x, p00.y); ctx.lineTo(p60.x, p60.y);
+    ctx.lineTo(p60.x, p60.y - wainH); ctx.lineTo(p00.x, p00.y - wainH);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Sunlit Multi-Pane Window on Left Wall
+    var wA = iso(0, 1.0, wainH + 8), wB = iso(0, 4.4, wainH + 8);
+    var wC = iso(0, 4.4, wallH - 18), wD = iso(0, 1.0, wallH - 18);
+    ctx.fillStyle = isNight ? '#3A4664' : '#FFF7D1';
+    ctx.beginPath();
+    ctx.moveTo(wA.x, wA.y); ctx.lineTo(wB.x, wB.y);
+    ctx.lineTo(wC.x, wC.y); ctx.lineTo(wD.x, wD.y);
+    ctx.closePath(); ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+
+    // Window Mullions
+    ctx.lineWidth = 2;
+    var wMid1 = iso(0, 2.7, wainH + 8), wMid2 = iso(0, 2.7, wallH - 18);
+    ctx.beginPath(); ctx.moveTo(wMid1.x, wMid1.y); ctx.lineTo(wMid2.x, wMid2.y); ctx.stroke();
+    var wH1 = iso(0, 1.0, (wainH + wallH - 10) * 0.5), wH2 = iso(0, 4.4, (wainH + wallH - 10) * 0.5);
+    ctx.beginPath(); ctx.moveTo(wH1.x, wH1.y); ctx.lineTo(wH2.x, wH2.y); ctx.stroke();
+
+    // Framed Chalkboard Menu on Right Wall
+    var cbA = iso(1.3, 0, wainH + 14), cbB = iso(3.1, 0, wainH + 14);
+    var cbC = iso(3.1, 0, wallH - 26), cbD = iso(1.3, 0, wallH - 26);
+    ctx.fillStyle = '#475D4C';
+    ctx.beginPath();
+    ctx.moveTo(cbA.x, cbA.y); ctx.lineTo(cbB.x, cbB.y);
+    ctx.lineTo(cbC.x, cbC.y); ctx.lineTo(cbD.x, cbD.y);
+    ctx.closePath(); ctx.fill(); ctx.lineWidth = 2.6; ctx.stroke();
+    // Chalk lines
+    ctx.strokeStyle = 'rgba(255,250,235,0.75)'; ctx.lineWidth = 1.6;
+    for (var cl = 0; cl < 3; cl++) {
+      var c1 = iso(1.55, 0, wallH - 40 - cl * 11), c2 = iso(2.75 - cl * 0.15, 0, wallH - 40 - cl * 11);
+      ctx.beginPath(); ctx.moveTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.stroke();
+    }
+    ctx.strokeStyle = LINE;
+
+    // Vintage Wall Clock (clear of fairy lights)
+    var clk = iso(4.4, 0, wallH * 0.52);
+    ctx.fillStyle = '#FFFDF8'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(clk.x, clk.y, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(clk.x, clk.y); ctx.lineTo(clk.x, clk.y - 7);
+    ctx.moveTo(clk.x, clk.y); ctx.lineTo(clk.x + 5, clk.y + 3);
+    ctx.stroke();
+
+    // Floating Wooden Floor with Planks
+    ctx.fillStyle = isNight ? '#B8895E' : '#E7BC89';
+    ctx.beginPath();
+    ctx.moveTo(p00.x, p00.y); ctx.lineTo(p60.x, p60.y);
+    ctx.lineTo(p66.x, p66.y); ctx.lineTo(p06.x, p06.y);
+    ctx.closePath(); ctx.fill(); ctx.lineWidth = 2.4; ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(90,57,54,0.16)'; ctx.lineWidth = 1.2;
+    for (var pl = 1; pl < GRID_N; pl++) {
+      var a = iso(pl, 0, 0), b = iso(pl, GRID_N, 0);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+
+    // Golden Sunbeam Patch on Floor (Daytime)
+    if (!isNight) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 245, 195, 0.34)';
+      var s1 = iso(0.1, 1.1, 0), s2 = iso(0.1, 4.3, 0), s3 = iso(2.5, 4.3, 0), s4 = iso(2.5, 1.1, 0);
+      ctx.beginPath();
+      ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.lineTo(s3.x, s3.y); ctx.lineTo(s4.x, s4.y);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    // Welcome Mat by Entrance
+    var m0 = iso(1.2, 5.1, 0), m1 = iso(2.3, 5.1, 0), m2 = iso(2.3, 5.8, 0), m3 = iso(1.2, 5.8, 0);
+    ctx.fillStyle = '#B97855'; ctx.strokeStyle = LINE; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.lineTo(m3.x, m3.y);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Wall Art Decor if placed
+    for (var d = 0; d < S.placedDecor.length; d++) {
+      var dec = S.placedDecor[d];
+      if (dec.itemId === 'wallart') {
+        var wp = iso(dec.gx, dec.gy, wallH * 0.56);
+        var vCol = DECOR_CATALOG[4].variants[dec.variant || 0];
+        ctx.fillStyle = '#FFFDF8'; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+        drawRoundRect(ctx, wp.x - 14, wp.y - 16, 28, 32, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = vCol;
+        ctx.fillRect(wp.x - 9, wp.y - 11, 18, 22);
+      }
+    }
+
+    // Fairy Lights String along Top of Walls
+    drawFairyLights(wallH - 6);
+  }
+
+  function drawFairyLights(zH) {
+    var pts = [];
+    for (var i = 0; i <= 4; i++) pts.push(iso(0, 5.6 - i * 1.4, zH));
+    for (var j = 1; j <= 4; j++) pts.push(iso(j * 1.4, 0, zH));
+
+    ctx.strokeStyle = LINE; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (var k = 0; k < pts.length; k++) {
+      var sag = (k % 2 === 1) ? 7 : 0;
+      if (k === 0) ctx.moveTo(pts[k].x, pts[k].y + sag);
+      else ctx.lineTo(pts[k].x, pts[k].y + sag);
+    }
+    ctx.stroke();
+
+    for (var b = 0; b < pts.length; b++) {
+      var sagB = (b % 2 === 1) ? 7 : 0;
+      var bx = pts[b].x, by = pts[b].y + sagB;
+      if (S.lightsOn) {
+        var pulse = 0.8 + Math.sin(clockT * 3 + b) * 0.2;
+        ctx.fillStyle = 'rgba(255, 228, 138, ' + (0.42 * pulse) + ')';
+        ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = S.lightsOn ? '#FFF4B8' : '#E7D8C3';
+      ctx.strokeStyle = LINE; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(bx, by, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  // ==========================================================
+  // DRAW STATIONS, TABLES, DECOR, CHARACTERS (Depth-Sorted)
+  // ==========================================================
+  function drawBistroTable(tbl) {
+    var p = iso(tbl.gx, tbl.gy, 0);
+    var topCol = tbl.style === 'velvet' ? '#D68B82' : (tbl.style === 'walnut' ? '#A66C46' : '#E3AF77');
+    ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+    // Shadow
+    ctx.fillStyle = 'rgba(90,57,54,0.16)';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, 22, 11, 0, 0, Math.PI * 2); ctx.fill();
+    // Pedestal leg
+    ctx.fillStyle = '#8B593B';
+    ctx.fillRect(p.x - 3, p.y - 16, 6, 18); ctx.strokeRect(p.x - 3, p.y - 16, 6, 18);
+    // Tabletop
+    ctx.fillStyle = topCol;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y - 18, 22, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Tiny mug on table
+    ctx.fillStyle = '#FFFDF8';
+    ctx.beginPath(); ctx.arc(p.x - 5, p.y - 21, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  function drawStation(st) {
+    var p = iso(st.gx, st.gy, 0);
+    if (st.id === 'coffee') {
+      drawIsoBox(st.gx - 0.45, st.gy - 0.45, 0.95, 0.8, 26, '#E2B37D', '#C48A55', '#A97040');
+      // Retro Red Espresso Machine
+      var mp = iso(st.gx, st.gy, 28);
+      ctx.fillStyle = '#D96B5F'; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+      drawRoundRect(ctx, mp.x - 16, mp.y - 24, 32, 24, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FFF4DF';
+      drawRoundRect(ctx, mp.x - 11, mp.y - 16, 22, 12, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#5A3936';
+      ctx.beginPath(); ctx.arc(mp.x, mp.y - 19, 3, 0, Math.PI * 2); ctx.fill();
+    } else if (st.id === 'matcha') {
+      drawIsoBox(st.gx - 0.45, st.gy - 0.45, 0.95, 0.8, 26, '#E2B37D', '#C48A55', '#A97040');
+      var bp = iso(st.gx, st.gy, 30);
+      ctx.fillStyle = '#DCE6C8'; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(bp.x - 4, bp.y - 6, 12, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#89AD62';
+      ctx.beginPath(); ctx.ellipse(bp.x - 4, bp.y - 8, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (st.id === 'pastry') {
+      drawIsoBox(st.gx - 0.45, st.gy - 0.45, 0.9, 0.9, 26, '#F4E2C8', '#C48A55', '#A97040');
+      var gp = iso(st.gx, st.gy, 30);
+      // Croissant inside glass cloche
+      ctx.fillStyle = '#E8A555'; ctx.strokeStyle = LINE; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(gp.x, gp.y - 4, 9, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 253, 248, 0.45)';
+      ctx.beginPath(); ctx.arc(gp.x, gp.y - 2, 16, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (st.id === 'book') {
+      drawIsoBox(st.gx - 0.4, st.gy - 0.45, 0.85, 0.95, 48, '#C88D56', '#A76D3E', '#8E5931');
+      var bk = iso(st.gx, st.gy, 22);
+      var cols = ['#D96B5F', '#7E9A68', '#E5B25D', '#7C9BB5', '#C289A6'];
+      for (var row = 0; row < 2; row++) {
+        for (var b = 0; b < 5; b++) {
+          ctx.fillStyle = cols[(b + row * 2) % cols.length];
+          ctx.fillRect(bk.x - 16 + b * 6.5, bk.y - 16 + row * 14, 5, 11);
+          ctx.strokeStyle = LINE; ctx.lineWidth = 1.2;
+          ctx.strokeRect(bk.x - 16 + b * 6.5, bk.y - 16 + row * 14, 5, 11);
+        }
+      }
+    } else if (st.id === 'counter') {
+      drawIsoBox(st.gx - 0.8, st.gy - 0.38, 1.65, 0.72, 26, '#E9C18E', '#C48A55', '#A97040');
+      var cp = iso(st.gx, st.gy, 28);
+      if (phase === 'night') {
+        // Glowing Laptop on Counter!
+        var glow = 0.75 + Math.sin(clockT * 4) * 0.25;
+        ctx.fillStyle = 'rgba(255, 226, 150, ' + (0.45 * glow) + ')';
+        ctx.beginPath(); ctx.arc(cp.x, cp.y - 12, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#E8E0D5'; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+        drawRoundRect(ctx, cp.x - 13, cp.y - 20, 26, 16, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#BCE0E8';
+        ctx.fillRect(cp.x - 10, cp.y - 17, 20, 10);
+        // Pulsing "Shop!" bubble
+        var bob = Math.sin(clockT * 4.5) * 3;
+        ctx.fillStyle = '#FFFDF8';
+        drawRoundRect(ctx, cp.x - 24, cp.y - 46 + bob, 48, 20, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = LINE; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Shop!', cp.x, cp.y - 32 + bob);
+      } else {
+        // Brass bell
+        ctx.fillStyle = '#F2C46D'; ctx.strokeStyle = LINE; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(cp.x + 12, cp.y - 3, 5, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    } else if (st.id === 'shiba') {
+      // Olive cushion + sleepy Shiba Inu
+      ctx.fillStyle = '#89A472'; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, 22, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      var breathe = Math.sin(clockT * 2.8) * 1.4;
+      // Body
+      ctx.fillStyle = '#E59B52';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y - 7 + breathe * 0.4, 14, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Cream belly/cheeks & Head
+      ctx.fillStyle = '#E59B52';
+      ctx.beginPath(); ctx.arc(p.x - 8, p.y - 13 + breathe, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FFF3DE';
+      ctx.beginPath(); ctx.ellipse(p.x - 9, p.y - 10 + breathe, 6.5, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      // Ears
+      ctx.fillStyle = '#E59B52';
+      ctx.beginPath(); ctx.moveTo(p.x - 15, p.y - 18 + breathe); ctx.lineTo(p.x - 13, p.y - 25 + breathe); ctx.lineTo(p.x - 8, p.y - 20 + breathe); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p.x - 4, p.y - 20 + breathe); ctx.lineTo(p.x - 1, p.y - 25 + breathe); ctx.lineTo(p.x + 1, p.y - 17 + breathe); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Scarf if owned
+      if (S.shibaScarf) {
+        ctx.fillStyle = DECOR_CATALOG[5].variants[S.shibaScarfVariant || 0];
+        drawRoundRect(ctx, p.x - 13, p.y - 8 + breathe, 13, 5, 2.5); ctx.fill(); ctx.stroke();
+      }
+      // Eyes
+      ctx.strokeStyle = LINE; ctx.lineWidth = 1.6;
+      if (shiba.happy > 0) {
+        ctx.beginPath(); ctx.arc(p.x - 11, p.y - 13 + breathe, 2, Math.PI, 0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(p.x - 5, p.y - 13 + breathe, 2, Math.PI, 0); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(p.x - 13, p.y - 13 + breathe); ctx.lineTo(p.x - 10, p.y - 13 + breathe);
+        ctx.moveTo(p.x - 7, p.y - 13 + breathe); ctx.lineTo(p.x - 4, p.y - 13 + breathe); ctx.stroke();
+        // Floating z
+        var zOff = (clockT * 14) % 20;
+        ctx.fillStyle = 'rgba(90,57,54,' + (1 - zOff / 20) + ')';
+        ctx.font = '700 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('z', p.x - 16, p.y - 24 - zOff);
+      }
+    }
+
+    // Station Floating Bubble (Order icon or Brew Progress Ring)
+    if (st.id === 'coffee' || st.id === 'matcha' || st.id === 'pastry' || st.id === 'book') {
+      var bp2 = iso(st.gx, st.gy, st.id === 'book' ? 64 : 52);
+      var bob2 = Math.sin(clockT * 2.5 + st.gx) * 2.2;
+      ctx.fillStyle = st.ready ? '#FFE69E' : 'rgba(255, 253, 248, 0.92)';
+      ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(bp2.x, bp2.y + bob2, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      drawItemIcon(st.id, bp2.x, bp2.y + bob2, 12);
+      if (st.brewing) {
+        ctx.strokeStyle = '#7E9A68'; ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(bp2.x, bp2.y + bob2, 18.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * st.progress);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawPlacedDecor(dec) {
+    if (dec.itemId === 'wallart') return;
+    var p = iso(dec.gx + 0.5, dec.gy + 0.5, 0);
+    var cat = null;
+    for (var i = 0; i < DECOR_CATALOG.length; i++) if (DECOR_CATALOG[i].id === dec.itemId) cat = DECOR_CATALOG[i];
+    var col = cat ? cat.variants[dec.variant || 0] : '#D98B7C';
+    ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+
+    if (dec.itemId === 'rug') {
+      var r0 = iso(dec.gx + 0.1, dec.gy + 0.1, 0), r1 = iso(dec.gx + 0.9, dec.gy + 0.1, 0);
+      var r2 = iso(dec.gx + 0.9, dec.gy + 0.9, 0), r3 = iso(dec.gx + 0.1, dec.gy + 0.9, 0);
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(r3.x, r3.y);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (dec.itemId === 'monstera') {
+      ctx.fillStyle = col;
+      drawRoundRect(ctx, p.x - 9, p.y - 14, 18, 15, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#70935A';
+      ctx.beginPath(); ctx.arc(p.x - 7, p.y - 20, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x + 7, p.y - 21, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y - 27, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Window sunlight bloom bonus!
+      if (dec.gx <= 1.2) {
+        ctx.fillStyle = '#FFE48C';
+        ctx.beginPath(); ctx.arc(p.x + 2, p.y - 28, 3, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (dec.itemId === 'lamp') {
+      ctx.fillStyle = '#7E543B';
+      ctx.fillRect(p.x - 2, p.y - 34, 4, 34);
+      if (S.lightsOn) {
+        ctx.fillStyle = 'rgba(255, 226, 145, 0.35)';
+        ctx.beginPath(); ctx.arc(p.x, p.y - 34, 22, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(p.x - 11, p.y - 28); ctx.lineTo(p.x + 11, p.y - 28);
+      ctx.lineTo(p.x + 7, p.y - 42); ctx.lineTo(p.x - 7, p.y - 42); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (dec.itemId === 'armchair') {
+      ctx.fillStyle = col;
+      drawRoundRect(ctx, p.x - 14, p.y - 24, 28, 22, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FFF3DE';
+      drawRoundRect(ctx, p.x - 9, p.y - 14, 18, 10, 4); ctx.fill(); ctx.stroke();
+    }
+
+    if (phase === 'decorate' && selectedPlacedUid === dec.uid) {
+      ctx.strokeStyle = '#E59A4B'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, 20, 11, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  function drawChibi(gx, gy, opts) {
+    var p = iso(gx, gy, 0);
+    var hopY = opts.hop ? Math.sin(opts.hop * Math.PI) * 10 : 0;
+    var walkY = opts.moving ? Math.abs(Math.sin(opts.walkPhase)) * 4 : 0;
+    var y = p.y - hopY - walkY;
+
+    // Shadow
+    ctx.fillStyle = 'rgba(90, 57, 54, 0.2)';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 2, 13, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+    // Body / Cardigan
+    ctx.fillStyle = opts.coat || '#E59A4B';
+    drawRoundRect(ctx, p.x - 10, y - 22, 20, 20, 8); ctx.fill(); ctx.stroke();
+
+    // Cream Apron for Barista
+    if (opts.isBarista) {
+      ctx.fillStyle = '#FFFDF8';
+      drawRoundRect(ctx, p.x - 6, y - 16, 12, 13, 3); ctx.fill(); ctx.stroke();
+    }
+
+    // Head
+    ctx.fillStyle = '#FFE4CE';
+    ctx.beginPath(); ctx.arc(p.x, y - 31, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Hair
+    ctx.fillStyle = opts.hair || '#5A3936';
+    ctx.beginPath(); ctx.arc(p.x, y - 34, 12.2, Math.PI * 0.95, Math.PI * 2.05); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (opts.bun) {
+      ctx.beginPath(); ctx.arc(p.x + 1, y - 46, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // Eyes & Blush
+    ctx.fillStyle = LINE;
+    ctx.beginPath(); ctx.arc(p.x - 4, y - 30, 1.8, 0, Math.PI * 2); ctx.arc(p.x + 4, y - 30, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(228, 127, 123, 0.55)';
+    ctx.beginPath(); ctx.ellipse(p.x - 7, y - 27, 2.5, 1.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(p.x + 7, y - 27, 2.5, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Barista Tray
+    if (opts.isBarista && tray.length > 0) {
+      var tx = p.x + (barista.facing * 14);
+      var ty = y - 14;
+      ctx.fillStyle = '#C9864C'; ctx.strokeStyle = LINE; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(tx, ty, 11, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      drawItemIcon(tray[0], tx, ty - 4, 8);
+    }
+
+    // Customer Order Thought Bubble
+    if (opts.wants && opts.wants.length > 0) {
+      var bw = opts.wants.length > 1 ? 58 : 34;
+      var bx = p.x - bw / 2, by = y - 74;
+      ctx.fillStyle = '#FFFDF8'; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+      drawRoundRect(ctx, bx, by, bw, 28, 12); ctx.fill(); ctx.stroke();
+      for (var w = 0; w < opts.wants.length; w++) {
+        var ix = opts.wants.length > 1 ? (p.x - 13 + w * 26) : p.x;
+        drawItemIcon(opts.wants[w], ix, by + 14, 11);
+      }
+    }
+  }
+
+  // ==========================================================
+  // RENDER FRAME
+  // ==========================================================
+  function render() {
+    ctx.save();
+    ctx.scale(DPR, DPR);
+    drawRoom();
+
+    // Decorate Mode glowing pads
+    if (phase === 'decorate') {
+      var pulse = 0.55 + Math.sin(clockT * 4) * 0.25;
+      for (var dt = 0; dt < DECOR_TILES.length; dt++) {
+        var t = DECOR_TILES[dt];
+        var a = iso(t.gx, t.gy, 0), b = iso(t.gx + 1, t.gy, 0), c = iso(t.gx + 1, t.gy + 1, 0), d = iso(t.gx, t.gy + 1, 0);
+        ctx.fillStyle = 'rgba(255, 224, 130, ' + (0.35 * pulse) + ')';
+        ctx.strokeStyle = 'rgba(229, 154, 75, 0.85)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    // Floor rugs first
+    for (var r = 0; r < S.placedDecor.length; r++) {
+      if (S.placedDecor[r].itemId === 'rug') drawPlacedDecor(S.placedDecor[r]);
+    }
+
+    // Build depth-sorted draw list
+    var drawables = [];
+    for (var i = 0; i < STATIONS.length; i++) {
+      (function(st) {
+        drawables.push({ depth: st.gx + st.gy, fn: function() { drawStation(st); } });
+      })(STATIONS[i]);
+    }
+    var tables = getActiveTables();
+    for (var tb = 0; tb < tables.length; tb++) {
+      (function(tbl) {
+        drawables.push({ depth: tbl.gx + tbl.gy, fn: function() { drawBistroTable(tbl); } });
+      })(tables[tb]);
+    }
+    for (var dc = 0; dc < S.placedDecor.length; dc++) {
+      if (S.placedDecor[dc].itemId !== 'rug' && S.placedDecor[dc].itemId !== 'wallart') {
+        (function(dec) {
+          drawables.push({ depth: dec.gx + dec.gy + 0.5, fn: function() { drawPlacedDecor(dec); } });
+        })(S.placedDecor[dc]);
+      }
+    }
+    // Morning Mystery Parcel on doormat
+    if (S.parcelPending && phase === 'day') {
+      drawables.push({
+        depth: 1.7 + 5.4,
+        fn: function() {
+          var pp = iso(1.75, 5.45, Math.abs(Math.sin(clockT * 4)) * 6);
+          ctx.fillStyle = '#E6B980'; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+          drawRoundRect(ctx, pp.x - 13, pp.y - 20, 26, 20, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#E47F7B';
+          ctx.fillRect(pp.x - 3, pp.y - 20, 6, 20);
+          ctx.fillRect(pp.x - 13, pp.y - 12, 26, 5);
+        }
+      });
+    }
+
+    drawables.push({
+      depth: barista.gx + barista.gy + 0.1,
+      fn: function() {
+        drawChibi(barista.gx, barista.gy, {
+          isBarista: true, coat: '#E59A4B', hair: '#5A3936', bun: true,
+          moving: barista.moving, walkPhase: barista.walkPhase, hop: barista.hop
+        });
+      }
+    });
+    for (var q = 0; q < queue.length; q++) {
+      (function(cust, isFront) {
+        drawables.push({
+          depth: cust.gx + cust.gy + 0.1,
+          fn: function() {
+            drawChibi(cust.gx, cust.gy, {
+              coat: cust.pal.coat, hair: cust.pal.hair, bun: cust.pal.bun,
+              wants: isFront ? cust.wants : null
+            });
+          }
+        });
+      })(queue[q], q === 0);
+    }
+    for (var sg = 0; sg < seated.length; sg++) {
+      (function(g) {
+        drawables.push({
+          depth: g.gx + g.gy + 0.05,
+          fn: function() {
+            drawChibi(g.gx, g.gy, { coat: g.pal.coat, hair: g.pal.hair, bun: g.pal.bun });
+          }
+        });
+      })(seated[sg]);
+    }
+
+    drawables.sort(function(a, b) { return a.depth - b.depth; });
+    for (var k = 0; k < drawables.length; k++) drawables[k].fn();
+
+    // Floating sunlit dust motes
+    for (var m = 0; m < dustMotes.length; m++) {
+      var dm = dustMotes[m];
+      var dx = dm.x * W + Math.sin(clockT * dm.s + dm.p) * 14;
+      var dy = ((dm.y * H - clockT * 8 * dm.s) % H + H) % H;
+      ctx.fillStyle = phase === 'night' ? 'rgba(255, 226, 150, 0.25)' : 'rgba(255, 250, 220, 0.55)';
+      ctx.beginPath(); ctx.arc(dx, dy, dm.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Particles & Floating Texts
+    for (var pIdx = 0; pIdx < particles.length; pIdx++) {
+      var pt = particles[pIdx];
+      var alpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.save(); ctx.globalAlpha = alpha;
+      if (pt.kind === 'text') {
+        ctx.font = '800 14px sans-serif'; ctx.textAlign = 'center';
+        ctx.strokeStyle = '#FFFDF8'; ctx.lineWidth = 3.5;
+        ctx.strokeText(pt.text, pt.x, pt.y);
+        ctx.fillStyle = pt.color; ctx.fillText(pt.text, pt.x, pt.y);
+      } else {
+        ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function loop(now) {
+    var dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // ==========================================================
+  // POINTER / TAP INTERACTION
+  // ==========================================================
+  canvas.addEventListener('pointerdown', function(ev) {
+    var rect = canvas.getBoundingClientRect();
+    var sx = ev.clientX - rect.left;
+    var sy = ev.clientY - rect.top;
+
+    if (phase === 'decorate') {
+      handleDecorTap(sx, sy);
+      return;
+    }
+
+    // Check Mystery Parcel tap
+    if (S.parcelPending && phase === 'day') {
+      var pp = iso(1.75, 5.45, 10);
+      if (Math.hypot(sx - pp.x, sy - pp.y) < 34) {
+        S.parcelPending = false;
+        S.hearts += 12;
+        unlockNote('parcel_opened');
+        saveState();
+        updateHud();
+        sfxBuy();
+        spawnSparkles(pp.x, pp.y, '#FFD27A', 16);
+        spawnFloatText(pp.x, pp.y - 16, 'Parcel! +12 ♥', '#D45B57');
+        showToast('Opened your Mystery Parcel! +12 Hearts');
+        return;
+      }
+    }
+
+    // Check Stations (screen-space hit test for generous thumb tapping)
+    var bestSt = null, bestDist = 52;
+    for (var i = 0; i < STATIONS.length; i++) {
+      var st = STATIONS[i];
+      var sp = iso(st.gx, st.gy, 22);
+      var d = Math.hypot(sx - sp.x, sy - sp.y);
+      if (d < bestDist) { bestDist = d; bestSt = st; }
+    }
+    // Also allow tapping front customer directly to serve
+    if (!bestSt && queue.length > 0 && phase === 'day') {
+      var cp = iso(queue[0].gx, queue[0].gy, 26);
+      if (Math.hypot(sx - cp.x, sy - cp.y) < 54) {
+        bestSt = STATIONS[4]; // counter
+      }
+    }
+
+    if (bestSt) {
+      if (phase === 'night' && bestSt.id === 'counter') {
+        openBrowserModal();
+      } else {
+        commandBarista(bestSt);
+      }
+    }
+  });
+
+  // ==========================================================
+  // DECORATE MODE LOGIC
+  // ==========================================================
+  function toggleDecorateMode(forceOn) {
+    if (phase === 'decorate' && !forceOn) {
+      phase = (servedToday >= dayQuota) ? 'night' : 'day';
+      targetZoom = 1.0;
+      document.getElementById('decorDrawer').classList.remove('show');
+      document.getElementById('btnDecorate').classList.remove('active');
+      if (phase === 'night') document.getElementById('nightCta').style.display = 'flex';
+      selectedCrateIdx = -1; selectedPlacedUid = null; movingPlacedUid = null;
+      return;
+    }
+    closeModals();
+    phase = 'decorate';
+    targetZoom = 0.88;
+    document.getElementById('nightCta').style.display = 'none';
+    document.getElementById('decorDrawer').classList.add('show');
+    document.getElementById('btnDecorate').classList.add('active');
+    renderCrateUI();
+  }
+
+  function renderCrateUI() {
+    var strip = document.getElementById('crateStrip');
+    strip.innerHTML = '';
+    if (S.crate.length === 0) {
+      strip.innerHTML = '<div style="font-size:12px;color:#7B5652;padding:6px;">Crate is empty—buy decor on CozyNet or tap placed items to move/style!</div>';
+    } else {
+      for (var i = 0; i < S.crate.length; i++) {
+        (function(idx, itemId) {
+          var cat = null;
+          for (var c = 0; c < DECOR_CATALOG.length; c++) if (DECOR_CATALOG[c].id === itemId) cat = DECOR_CATALOG[c];
+          var el = document.createElement('div');
+          el.className = 'crate-item' + (selectedCrateIdx === idx ? ' selected' : '');
+          el.textContent = cat ? cat.name : itemId;
+          el.onclick = function() {
+            selectedCrateIdx = (selectedCrateIdx === idx) ? -1 : idx;
+            selectedPlacedUid = null; movingPlacedUid = null;
+            document.getElementById('itemActions').classList.remove('show');
+            renderCrateUI();
+          };
+          strip.appendChild(el);
+        })(i, S.crate[i]);
+      }
+    }
+  }
+
+  function handleDecorTap(sx, sy) {
+    // 1. Placing from Crate or Moving
+    if (selectedCrateIdx >= 0 || movingPlacedUid) {
+      var g = screenToGrid(sx, sy);
+      var gx = Math.floor(g.gx), gy = Math.floor(g.gy);
+      var valid = false;
+      for (var t = 0; t < DECOR_TILES.length; t++) {
+        if (DECOR_TILES[t].gx === gx && DECOR_TILES[t].gy === gy) valid = true;
+      }
+      if (valid) {
+        if (movingPlacedUid) {
+          for (var p = 0; p < S.placedDecor.length; p++) {
+            if (S.placedDecor[p].uid === movingPlacedUid) {
+              S.placedDecor[p].gx = gx; S.placedDecor[p].gy = gy;
+            }
+          }
+          movingPlacedUid = null;
+        } else {
+          var itemId = S.crate.splice(selectedCrateIdx, 1)[0];
+          if (itemId === 'wallart') {
+            S.placedDecor.push({ uid: 'd_' + Date.now(), itemId: itemId, gx: 0.1, gy: 3.1, variant: 0 });
+          } else {
+            S.placedDecor.push({ uid: 'd_' + Date.now(), itemId: itemId, gx: gx, gy: gy, variant: 0 });
+          }
+          selectedCrateIdx = -1;
+        }
+        saveState(); sfxPop();
+        var pp = iso(gx + 0.5, gy + 0.5, 10);
+        spawnSparkles(pp.x, pp.y, '#FFE29A', 8);
+        renderCrateUI();
+        return;
+      }
+    }
+
+    // 2. Selecting an existing placed item
+    for (var i = S.placedDecor.length - 1; i >= 0; i--) {
+      var dec = S.placedDecor[i];
+      var dp = iso(dec.gx + 0.5, dec.gy + 0.5, 10);
+      if (Math.hypot(sx - dp.x, sy - dp.y) < 36) {
+        selectedPlacedUid = dec.uid;
+        selectedCrateIdx = -1;
+        document.getElementById('itemActions').classList.add('show');
+        renderCrateUI();
+        sfxPop();
+        return;
+      }
+    }
+    selectedPlacedUid = null;
+    document.getElementById('itemActions').classList.remove('show');
+  }
+
+  document.getElementById('btnActStyle').onclick = function() {
+    for (var i = 0; i < S.placedDecor.length; i++) {
+      if (S.placedDecor[i].uid === selectedPlacedUid) {
+        S.placedDecor[i].variant = ((S.placedDecor[i].variant || 0) + 1) % 3;
+        saveState(); sfxPop();
+      }
+    }
+  };
+  document.getElementById('btnActMove').onclick = function() {
+    movingPlacedUid = selectedPlacedUid;
+    showToast('Tap any glowing tile to move!');
+  };
+  document.getElementById('btnActStore').onclick = function() {
+    for (var i = 0; i < S.placedDecor.length; i++) {
+      if (S.placedDecor[i].uid === selectedPlacedUid) {
+        S.crate.push(S.placedDecor[i].itemId);
+        S.placedDecor.splice(i, 1);
+        selectedPlacedUid = null;
+        document.getElementById('itemActions').classList.remove('show');
+        saveState(); sfxPop(); renderCrateUI();
+        break;
+      }
+    }
+  };
+
+  // ==========================================================
+  // HUD, COZYNET BROWSER & SCRAPBOOK UI
+  // ==========================================================
+  function updateHud() {
+    recalcQuota();
+    document.getElementById('dayPill').textContent = 'Day ' + S.day + ' • ' + servedToday + '/' + dayQuota;
+    document.getElementById('heartCount').textContent = S.hearts;
+    document.getElementById('shopHearts').textContent = S.hearts;
+    document.getElementById('scrapDot').className = 'notif-dot' + (S.unreadNotes ? ' show' : '');
+    document.getElementById('btnLights').className = 'icon-btn' + (S.lightsOn ? ' active' : '');
+
+    var trayEl = document.getElementById('trayPill');
+    trayEl.innerHTML = '';
+    var cap = maxTray();
+    for (var i = 0; i < cap; i++) {
+      var slot = document.createElement('div');
+      slot.className = 'tray-slot' + (tray[i] ? ' filled' : '');
+      if (tray[i]) {
+        slot.innerHTML = getMiniSvg(tray[i]);
+        (function(idx) {
+          slot.onclick = function() { tray.splice(idx, 1); sfxPop(); updateHud(); };
+        })(i);
+      }
+      trayEl.appendChild(slot);
+    }
+    if (tray.length > 0) {
+      var clr = document.createElement('button');
+      clr.className = 'tray-clear';
+      clr.innerHTML = '&times;';
+      clr.onclick = function() { tray = []; sfxPop(); updateHud(); };
+      trayEl.appendChild(clr);
+    }
+  }
+
+  function getMiniSvg(id) {
+    if (id === 'coffee') return '<svg width="16" height="16" viewBox="0 0 24 24"><rect x="4" y="7" width="12" height="11" rx="3" fill="#FFFDF8" stroke="#5A3936" stroke-width="2"/><path d="M16 9h2a2 2 0 0 1 0 4h-2" fill="none" stroke="#5A3936" stroke-width="2"/></svg>';
+    if (id === 'matcha') return '<svg width="16" height="16" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="10" rx="4" fill="#DCE6C8" stroke="#5A3936" stroke-width="2"/><ellipse cx="12" cy="9" rx="6" ry="2.2" fill="#89AD62"/></svg>';
+    if (id === 'pastry') return '<svg width="16" height="16" viewBox="0 0 24 24"><ellipse cx="12" cy="13" rx="8" ry="5" fill="#E8A555" stroke="#5A3936" stroke-width="2"/></svg>';
+    if (id === 'book') return '<svg width="16" height="16" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="#7E9A68" stroke="#5A3936" stroke-width="2"/><line x1="12" y1="5" x2="12" y2="19" stroke="#5A3936" stroke-width="2"/></svg>';
+    return '<svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#FFD68A" stroke="#5A3936" stroke-width="2"/></svg>';
+  }
+
+  var currentShopTab = 'tables';
+  function openBrowserModal() {
+    document.getElementById('shopHearts').textContent = S.hearts;
+    document.getElementById('browserModal').classList.add('show');
+    renderShopTab();
+  }
+
+  function renderShopTab() {
+    var list = document.getElementById('shopList');
+    list.innerHTML = '';
+    var items = currentShopTab === 'tables' ? EXTRA_TABLES : (currentShopTab === 'decor' ? DECOR_CATALOG : UPGRADES);
+
+    for (var i = 0; i < items.length; i++) {
+      (function(it) {
+        var owned = false;
+        if (currentShopTab === 'tables') owned = S.ownedTables.indexOf(it.id) >= 0;
+        else if (currentShopTab === 'upgrades' && !it.repeatable) owned = S.ownedUpgrades.indexOf(it.id) >= 0;
+        else if (it.id === 'parcel') owned = S.parcelPending;
+        else if (it.id === 'scarf') owned = S.shibaScarf;
+
+        var card = document.createElement('div');
+        card.className = 'shop-card';
+        card.innerHTML =
+          '<div class="shop-icon">' + getMiniSvg(currentShopTab === 'tables' ? 'coffee' : (currentShopTab === 'decor' ? 'matcha' : 'pastry')) + '</div>' +
+          '<div class="shop-info"><div class="shop-title">' + it.name + '</div><div class="shop-desc">' + it.desc + '</div></div>';
+
+        var btn = document.createElement('button');
+        btn.className = 'buy-btn';
+        if (owned) {
+          btn.textContent = it.id === 'parcel' ? 'Ordered' : 'Owned';
+          btn.disabled = true;
+        } else {
+          btn.textContent = it.cost + ' ♥';
+          btn.disabled = S.hearts < it.cost;
+          btn.onclick = function() {
+            if (S.hearts < it.cost) return;
+            S.hearts -= it.cost;
+            if (currentShopTab === 'tables') {
+              S.ownedTables.push(it.id);
+              unlockNote('new_table');
+              showToast('New table added! More guests tomorrow');
+            } else if (currentShopTab === 'decor') {
+              if (it.id === 'scarf') {
+                S.shibaScarf = true;
+                showToast('Your Shiba loves the new scarf!');
+              } else {
+                S.crate.push(it.id);
+                showToast('Sent to your Moving Crate! Tap Decorate');
+              }
+            } else if (currentShopTab === 'upgrades') {
+              if (it.id === 'parcel') {
+                S.parcelPending = true;
+                showToast('Mystery Parcel will arrive tomorrow morning!');
+              } else {
+                S.ownedUpgrades.push(it.id);
+                showToast('Upgrade installed!');
+              }
+            }
+            saveState(); sfxBuy(); updateHud(); renderShopTab();
+          };
+        }
+        card.appendChild(btn);
+        list.appendChild(card);
+      })(items[i]);
+    }
+  }
+
+  function openScrapbook() {
+    S.unreadNotes = false;
+    saveState(); updateHud();
+    var list = document.getElementById('scrapList');
+    list.innerHTML = '';
+    for (var i = 0; i < SCRAPBOOK_NOTES.length; i++) {
+      var n = SCRAPBOOK_NOTES[i];
+      var isOpen = S.unlockedNotes.indexOf(n.id) >= 0;
+      var card = document.createElement('div');
+      card.className = 'scrap-card' + (isOpen ? '' : ' locked');
+      card.innerHTML =
+        '<div class="scrap-date">' + (isOpen ? 'Unlocked Memory' : n.unlockText) + '</div>' +
+        '<div class="scrap-title">' + (isOpen ? n.title : 'Locked Polaroid') + '</div>' +
+        '<div class="scrap-note">' + (isOpen ? n.note : 'Keep running your cozy café to unlock this memory.') + '</div>';
+      list.appendChild(card);
+    }
+    document.getElementById('scrapModal').classList.add('show');
+  }
+
+  function closeModals() {
+    document.getElementById('browserModal').classList.remove('show');
+    document.getElementById('scrapModal').classList.remove('show');
+  }
+
+  // Wire UI Events
+  document.getElementById('btnDecorate').onclick = function() { toggleDecorateMode(); };
+  document.getElementById('btnDoneDecor').onclick = function() { toggleDecorateMode(false); };
+  document.getElementById('btnScrapbook').onclick = openScrapbook;
+  document.getElementById('btnLights').onclick = function() {
+    S.lightsOn = !S.lightsOn; saveState(); sfxPop(); updateHud();
+  };
+  document.getElementById('btnAudio').onclick = function() {
+    S.soundOn = !S.soundOn; saveState();
+    document.getElementById('btnAudio').style.opacity = S.soundOn ? '1' : '0.5';
+    if (S.soundOn) sfxPop();
+  };
+  document.getElementById('btnOpenLaptop').onclick = openBrowserModal;
+  document.getElementById('btnStartNextDay').onclick = function() { S.day++; saveState(); startNewDay(); };
+  document.getElementById('closeBrowser').onclick = closeModals;
+  document.getElementById('closeScrap').onclick = closeModals;
+  document.getElementById('btnBrowserDecor').onclick = function() { toggleDecorateMode(true); };
+  document.getElementById('btnBrowserNextDay').onclick = function() { S.day++; saveState(); startNewDay(); };
+
+  var tabBtns = document.querySelectorAll('.tab-btn');
+  for (var tb = 0; tb < tabBtns.length; tb++) {
+    tabBtns[tb].onclick = function() {
+      for (var j = 0; j < tabBtns.length; j++) tabBtns[j].classList.remove('active');
+      this.classList.add('active');
+      currentShopTab = this.getAttribute('data-tab');
+      renderShopTab();
+    };
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  updateHud();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
