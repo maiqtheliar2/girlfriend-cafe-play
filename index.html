@@ -134,6 +134,7 @@
   .btn-cozy.primary { background: #FFD68A; }
   .btn-cozy.sage { background: #CFE0B8; }
   .btn-cozy.blush { background: #FBCBC7; }
+  .btn-cozy:disabled { background: #E9DEC9; color: #9A837A; box-shadow: 0 2px 0 rgba(89, 52, 54, 0.22); cursor: default; }
 
   /* Decorate Drawer */
   .decor-drawer {
@@ -288,6 +289,91 @@
   .scrap-date { font-size: 11px; font-weight: 800; color: var(--amber); text-transform: uppercase; }
   .scrap-title { font-size: 14px; font-weight: 800; margin: 2px 0 4px; }
   .scrap-note { font-size: 12.5px; line-height: 1.4; color: var(--plum-soft); }
+
+  /* Office / Franchise HQ Modal */
+  .hq-banner {
+    background: linear-gradient(135deg, #DDE9CE, #FBE4BD);
+    border-bottom: 2px solid var(--line);
+    padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .hq-banner h2 { margin: 0; font-size: 15.5px; }
+  .hq-banner p { margin: 2px 0 0; font-size: 11px; color: var(--plum-soft); font-weight: 600; }
+  .hq-stats {
+    display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px;
+    padding: 10px 12px 6px; align-items: center;
+  }
+  .hq-stat {
+    background: #FFFDF8; border: 2px solid var(--line); border-radius: 12px;
+    padding: 6px 8px; text-align: center;
+  }
+  .hq-stat-label { font-size: 10px; font-weight: 800; color: var(--plum-soft); text-transform: uppercase; }
+  .hq-stat-val { font-size: 14px; font-weight: 900; color: var(--line); margin-top: 1px; }
+  .hq-map-wrap {
+    margin: 2px 12px 6px;
+    background: #F6ECD6;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 4px;
+  }
+  .hq-event {
+    margin: 0 12px 8px;
+    background: #FFF3D4;
+    border: 2px dashed var(--amber);
+    border-radius: 12px;
+    padding: 7px 10px;
+    font-size: 11.5px; font-weight: 700; color: var(--line);
+  }
+  .hq-card {
+    background: #FFFDF8; border: 2px solid var(--line);
+    border-radius: 16px; padding: 10px 11px;
+    box-shadow: 0 3px 0 rgba(89, 52, 54, 0.10);
+  }
+  .hq-card.locked { background: #F5EADA; opacity: 0.92; }
+  .hq-card-top {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  }
+  .hq-card-title { font-size: 13.5px; font-weight: 800; }
+  .hq-card-sub { font-size: 11px; color: var(--plum-soft); margin-top: 2px; line-height: 1.25; }
+  .hq-stars { font-size: 11.5px; color: #D98B38; letter-spacing: 1px; font-weight: 800; }
+  .hq-badges {
+    display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 7px;
+  }
+  .hq-badge {
+    font-size: 10.5px; font-weight: 800;
+    padding: 2px 7px; border-radius: 999px;
+    border: 1.5px solid var(--line); background: #F8ECD8; color: var(--line);
+  }
+  .hq-badge.match { background: #DAEBC6; }
+  .hq-badge.promo { background: #FFE2A8; }
+  .hq-controls {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .hq-btn {
+    padding: 6px 7px; border-radius: 11px;
+    border: 1.8px solid var(--line); background: #F7EAD7;
+    font-size: 11px; font-weight: 800; color: var(--line);
+    cursor: pointer; text-align: center; line-height: 1.2;
+  }
+  .hq-btn.sage { background: #CFE0B8; }
+  .hq-btn.gold { background: #FFD68A; }
+  .hq-btn:disabled { background: #EDE3D3; color: #9A837A; cursor: default; }
+  .shop-note {
+    background: #FFF3D6; border: 1.8px dashed var(--amber);
+    border-radius: 12px; padding: 7px 10px;
+    font-size: 11.5px; font-weight: 700; color: var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .shop-note button {
+    padding: 4px 9px; border-radius: 9px; border: 1.8px solid var(--line);
+    background: #FFD68A; font-size: 11px; font-weight: 800; color: var(--line);
+    cursor: pointer; white-space: nowrap;
+  }
+  @media (max-width: 420px) {
+    .icon-btn { width: 30px; height: 30px; }
+    .icon-btn svg { width: 15px; height: 15px; }
+    .hud-group { gap: 3px; }
+  }
 </style>
 </head>
 <body>
@@ -315,6 +401,10 @@
   <div class="hud-group">
     <button class="icon-btn" id="btnDecorate" title="Decorate Café">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/></svg>
+    </button>
+    <button class="icon-btn" id="btnOffice" title="Office &amp; Franchises" style="display:none;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>
+      <span class="notif-dot" id="hqDot"></span>
     </button>
     <button class="icon-btn" id="btnScrapbook" title="Scrapbook">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
@@ -403,6 +493,45 @@
   </div>
 </div>
 
+<!-- Manager's Office & Franchise HQ Modal -->
+<div class="modal-bg" id="hqModal">
+  <div class="browser-win">
+    <div class="browser-chrome">
+      <div class="win-dots">
+        <span class="win-dot" style="background:#E47F7B;"></span>
+        <span class="win-dot" style="background:#F2C46D;"></span>
+        <span class="win-dot" style="background:#93B874;"></span>
+      </div>
+      <div class="url-bar">cozynet://girlfriends-cafe.hq</div>
+      <button class="close-x" id="closeHq">&times;</button>
+    </div>
+    <div class="hq-banner">
+      <div>
+        <h2>Franchise Office HQ</h2>
+        <p id="hqSubtitle">Open &amp; nurture cozy sister cafés around town.</p>
+      </div>
+      <div class="pill" style="background:#FFFDF8;">
+        <svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.6-9.1C.9 8.6 2.8 5 6.4 5c2.1 0 3.7 1.1 4.6 2.5C11.9 6.1 13.5 5 15.6 5c3.6 0 5.5 3.6 4 6.9C19.5 16.3 12 21 12 21z" fill="#E47F7B" stroke="#593436" stroke-width="2"/></svg>
+        <span id="hqHearts">10</span>
+      </div>
+    </div>
+    <div class="hq-stats">
+      <div class="hq-stat">
+        <div class="hq-stat-label">Sister Cafés</div>
+        <div class="hq-stat-val" id="hqCount">0/4</div>
+      </div>
+      <div class="hq-stat">
+        <div class="hq-stat-label">Per Shift</div>
+        <div class="hq-stat-val" id="hqPerShift">+0 ♥</div>
+      </div>
+      <button class="btn-cozy primary" id="btnCollectVault" style="padding:8px 11px;font-size:12px;">Collect 0 ♥</button>
+    </div>
+    <div class="hq-map-wrap" id="hqMap"></div>
+    <div class="hq-event" id="hqEvent" style="display:none;"></div>
+    <div class="shop-list" id="hqList" style="padding-top:4px;"></div>
+  </div>
+</div>
+
 <script>
 (function() {
   'use strict';
@@ -440,26 +569,76 @@
       title: 'Neighborhood Favorite',
       unlockText: 'Reach Day 3',
       note: 'The regulars say this is the coziest little bookstore café in town—and they are 100% right.'
+    },
+    {
+      id: 'office_open',
+      title: 'Corner Office View',
+      unlockText: "Build Manager's Office",
+      note: 'Hiring help unlocked your own sunlit rooftop desk! Time to plan cozy sister cafés around town.'
+    },
+    {
+      id: 'first_franchise',
+      title: 'Sister Café Ribbon Cut',
+      unlockText: 'Open your first franchise',
+      note: 'One tiny café became a whole cozy neighborhood story. Collect passive hearts anytime from Office HQ!'
     }
   ];
 
   // ==========================================================
   // CATALOG DEFINITIONS
   // ==========================================================
+  // Every extra table requires a matching floor expansion first so the café never feels cramped!
   var EXTRA_TABLES = [
-    { id: 'tbl_window', name: 'Sunlit Window Table', cost: 14, seats: 1, desc: 'Seats 1 guest by the golden window (+1 chair).', gx: 0.90, gy: 2.85, style: 'oak' },
-    { id: 'tbl_corner', name: 'Bookshelf Corner Table', cost: 20, seats: 1, desc: 'Cozy reading nook near the books (+1 chair).', gx: 4.55, gy: 2.35, style: 'walnut' },
-    { id: 'tbl_lounge', name: 'Velvet Duo Table', cost: 26, seats: 2, desc: 'Plush 2-chair table for slow afternoons (+2 chairs).', gx: 4.65, gy: 4.95, style: 'velvet' },
-    { id: 'tbl_patio1', name: 'Patio Bistro Duo', cost: 28, seats: 2, requiresExp: 'exp_patio', desc: 'Outdoor sunny patio table (+2 chairs).', gx: 7.05, gy: 1.95, style: 'oak' },
-    { id: 'tbl_patio2', name: 'Garden Tea Duo', cost: 34, seats: 2, requiresExp: 'exp_patio', desc: 'Daisy-side walnut patio table (+2 chairs).', gx: 7.05, gy: 4.15, style: 'walnut' },
-    { id: 'tbl_wing1',  name: 'Terrace Reading Duo', cost: 40, seats: 2, requiresExp: 'exp_wing', desc: 'Front terrace oak table (+2 chairs).', gx: 4.20, gy: 6.95, style: 'oak' },
-    { id: 'tbl_wing2',  name: 'Sunset Lounge Duo', cost: 46, seats: 2, requiresExp: 'exp_wing', desc: 'Evening fairy-light terrace table (+2 chairs).', gx: 5.55, gy: 6.95, style: 'velvet' }
+    { id: 'tbl_patio1', name: 'Patio Bistro Duo', cost: 28, seats: 2, requiresExp: 'exp_patio', desc: 'Spacious sunny right-deck table (+2 chairs).', gx: 7.25, gy: 1.75, style: 'oak' },
+    { id: 'tbl_patio2', name: 'Garden Tea Duo', cost: 34, seats: 2, requiresExp: 'exp_patio', desc: 'Daisy-side walnut patio table (+2 chairs).', gx: 7.25, gy: 4.20, style: 'walnut' },
+    { id: 'tbl_wing1',  name: 'Terrace Reading Duo', cost: 38, seats: 2, requiresExp: 'exp_wing', desc: 'Airy front terrace oak table (+2 chairs).', gx: 4.05, gy: 7.15, style: 'oak' },
+    { id: 'tbl_wing2',  name: 'Sunset Lounge Duo', cost: 44, seats: 2, requiresExp: 'exp_wing', desc: 'Evening fairy-light terrace table (+2 chairs).', gx: 5.85, gy: 7.15, style: 'velvet' },
+    { id: 'tbl_lounge', name: 'Velvet Conservatory Duo', cost: 50, seats: 2, requiresExp: 'exp_conservatory', desc: 'Grand sunroom corner centerpiece (+2 chairs).', gx: 7.80, gy: 6.90, style: 'velvet' }
   ];
 
   var EXPANSIONS = [
-    { id: 'chairs_base', name: 'Extra Chair Set', cost: 16, desc: 'Adds a second chair to both starter tables (+2 chairs!).' },
-    { id: 'exp_patio',   name: 'Sunlit Garden Patio', cost: 24, desc: 'Builds an outdoor honey-oak patio deck (+2 table spots!).' },
-    { id: 'exp_wing',    name: 'Reading Terrace Wing', cost: 38, desc: 'Builds a fairy-light front terrace deck (+2 table spots!).' }
+    { id: 'chairs_base', name: 'Extra Chair Set', cost: 16, desc: 'Adds a second chair to both starter tables (+2 chairs, zero crowding!).' },
+    { id: 'exp_patio',   name: 'Sunlit Garden Patio', cost: 24, desc: 'Builds a wide honey-oak right deck (+2 spacious table spots).' },
+    { id: 'exp_wing',    name: 'Reading Terrace Wing', cost: 38, desc: 'Builds a spacious front terrace deck (+2 spacious table spots).' },
+    { id: 'exp_conservatory', name: 'Grand Corner Conservatory', cost: 52, requiresExp: ['exp_patio', 'exp_wing'], desc: 'Joins Patio & Wing into a sunlit glass-tiled hall (+1 roomy centerpiece spot).' },
+    { id: 'exp_office',  name: "Manager's Office Loft", cost: 45, requiresStaff: true, desc: 'Builds a rooftop desk loft & unlocks Franchising HQ! (Hire 1 staff first.)' }
+  ];
+
+  var FRANCHISE_FOCUSES = [
+    { id: 'balanced', label: 'Balanced', bonus: 1 },
+    { id: 'roastery', label: 'Roastery', bonus: 0 },
+    { id: 'bakery',   label: 'Bakery',   bonus: 0 }
+  ];
+
+  var FRANCHISE_LOCATIONS = [
+    {
+      id: 'loc_park', name: 'Willow Park Kiosk', cost: 35, basePayout: 4,
+      favFocus: 'balanced', desc: 'Sunlit matcha & picnic baskets by the ducks.',
+      mx: 78, my: 46
+    },
+    {
+      id: 'loc_station', name: 'Morning Platform Bar', cost: 55, basePayout: 7,
+      favFocus: 'roastery', desc: 'Warm commuter espresso right beside the tracks.',
+      mx: 158, my: 22
+    },
+    {
+      id: 'loc_book', name: 'Lantern Bookshop Café', cost: 80, basePayout: 10,
+      favFocus: 'roastery', desc: 'Quiet poetry nights & honey pour-overs.',
+      mx: 238, my: 56
+    },
+    {
+      id: 'loc_seaside', name: 'Harbor Sunset Bakery', cost: 115, basePayout: 15,
+      favFocus: 'bakery', desc: 'Buttery croissants overlooking gentle waves.',
+      mx: 306, my: 28
+    }
+  ];
+
+  var FRANCHISE_EVENTS = [
+    { text: 'A local food blog praised {name}! (+{bonus} ♥)', bonus: 6 },
+    { text: 'Sunny afternoon rush filled every seat at {name}! (+{bonus} ♥)', bonus: 5 },
+    { text: 'A regular left a cute napkin doodle at {name}! (+{bonus} ♥)', bonus: 4 },
+    { text: 'Book club evening boosted pastry orders at {name}! (+{bonus} ♥)', bonus: 7 },
+    { text: 'Weekend stroll crowd stopped by {name}! (+{bonus} ♥)', bonus: 5 }
   ];
 
   var DECOR_CATALOG = [
@@ -472,8 +651,8 @@
   ];
 
   var UPGRADES = [
-    { id: 'staff_hana',  name: 'Hire Barista Hana', cost: 28, desc: 'Auto-brews Coffee & Matcha and serves waiting guests!' },
-    { id: 'staff_leo',   name: 'Hire Server Leo', cost: 42, desc: 'Auto-runs Pastries, Books & drinks to the front counter!' },
+    { id: 'staff_hana',  name: 'Hire Barista Hana', cost: 28, desc: 'Auto-brews Coffee & Matcha, serves guests & unlocks Office!' },
+    { id: 'staff_leo',   name: 'Hire Server Leo', cost: 42, desc: 'Auto-runs Pastries, Books & drinks & unlocks Office!' },
     { id: 'staff_speed', name: 'Staff Barista Training', cost: 26, desc: 'Hired staff walk & serve 35% faster across the café.' },
     { id: 'fast_brew',   name: 'Copper Espresso Boiler', cost: 18, desc: 'Brews Coffee & Matcha 40% faster.' },
     { id: 'fast_walk',   name: 'Cozy Barista Shoes', cost: 18, desc: 'Barista moves 30% faster across the café & patio.' },
@@ -502,7 +681,12 @@
     shibaScarf: false,
     shibaScarfVariant: 0,
     unlockedNotes: ['welcome'],
-    unreadNotes: false
+    unreadNotes: false,
+    hq: {
+      vault: 0,
+      lastEvent: null,
+      branches: {}
+    }
   };
 
   function loadState() {
@@ -514,6 +698,25 @@
       for (var k in parsed) {
         if (parsed.hasOwnProperty(k)) merged[k] = parsed[k];
       }
+      if (!merged.hq || typeof merged.hq !== 'object') merged.hq = { vault: 0, lastEvent: null, branches: {} };
+      if (!merged.hq.branches || typeof merged.hq.branches !== 'object') merged.hq.branches = {};
+      if (typeof merged.hq.vault !== 'number') merged.hq.vault = 0;
+
+      // Cleanly migrate any old cramped starter-room extra tables by refunding their hearts
+      var removedRefunds = { tbl_window: 14, tbl_corner: 20 };
+      var keepTables = [];
+      var ownedExp = merged.ownedExpansions || [];
+      for (var i = 0; i < (merged.ownedTables || []).length; i++) {
+        var tid = merged.ownedTables[i];
+        if (removedRefunds[tid]) {
+          merged.hearts = (merged.hearts || 0) + removedRefunds[tid];
+        } else if (tid === 'tbl_lounge' && ownedExp.indexOf('exp_conservatory') < 0) {
+          merged.hearts = (merged.hearts || 0) + 26;
+        } else {
+          keepTables.push(tid);
+        }
+      }
+      merged.ownedTables = keepTables;
       return merged;
     } catch (e) {
       return JSON.parse(JSON.stringify(defaultState));
@@ -644,6 +847,74 @@
   function hasExp(id) {
     return S.ownedExpansions && S.ownedExpansions.indexOf(id) >= 0;
   }
+  function hasHiredStaff() {
+    return S.ownedUpgrades.indexOf('staff_hana') >= 0 || S.ownedUpgrades.indexOf('staff_leo') >= 0;
+  }
+  function hasExpansionReq(req) {
+    if (!req) return true;
+    if (Array.isArray(req)) {
+      for (var i = 0; i < req.length; i++) if (!hasExp(req[i])) return false;
+      return true;
+    }
+    return hasExp(req);
+  }
+
+  // Franchise HQ Helpers (light zero-stress management simulator!)
+  function getOpenBranchIds() {
+    if (!S.hq || !S.hq.branches) return [];
+    return Object.keys(S.hq.branches);
+  }
+  function getBranchState(id) {
+    return (S.hq && S.hq.branches && S.hq.branches[id]) || null;
+  }
+  function getBranchPayout(loc) {
+    var b = getBranchState(loc.id);
+    if (!b) return 0;
+    var staffLv = b.staffLv || 1;
+    var decorLv = b.decorLv || 1;
+    var focus = b.focus || 'balanced';
+    var base = loc.basePayout + (staffLv - 1) * 3 + (decorLv - 1) * 2;
+    var matchBonus = (focus === loc.favFocus) ? 2 : (focus === 'balanced' ? 1 : 0);
+    return (base + matchBonus) * (b.promo ? 2 : 1);
+  }
+  function getTotalFranchisePayout() {
+    var sum = 0;
+    for (var i = 0; i < FRANCHISE_LOCATIONS.length; i++) {
+      sum += getBranchPayout(FRANCHISE_LOCATIONS[i]);
+    }
+    return sum;
+  }
+  function processFranchiseShift() {
+    if (!hasExp('exp_office')) return 0;
+    var open = getOpenBranchIds();
+    if (open.length === 0) return 0;
+    var earned = 0;
+    for (var i = 0; i < FRANCHISE_LOCATIONS.length; i++) {
+      var loc = FRANCHISE_LOCATIONS[i];
+      var b = getBranchState(loc.id);
+      if (!b) continue;
+      earned += getBranchPayout(loc);
+      b.promo = false; // promo campaign runs for 1 full shift
+    }
+    // Gentle cozy postcard bonus event (55% chance each new day!)
+    S.hq.lastEvent = null;
+    if (Math.random() < 0.55) {
+      var pickId = open[Math.floor(Math.random() * open.length)];
+      var pickLoc = null;
+      for (var j = 0; j < FRANCHISE_LOCATIONS.length; j++) {
+        if (FRANCHISE_LOCATIONS[j].id === pickId) pickLoc = FRANCHISE_LOCATIONS[j];
+      }
+      if (pickLoc) {
+        var ev = FRANCHISE_EVENTS[Math.floor(Math.random() * FRANCHISE_EVENTS.length)];
+        earned += ev.bonus;
+        S.hq.lastEvent = ev.text.replace('{name}', pickLoc.name).replace('{bonus}', ev.bonus);
+      }
+    }
+    S.hq.vault = (S.hq.vault || 0) + earned;
+    saveState();
+    return earned;
+  }
+  var hqTickTimer = 0;
 
   var phase = 'day'; // 'day' | 'night' | 'decorate'
   var servedToday = 0;
@@ -661,11 +932,13 @@
     { id: 'shiba',   label: 'Rocky',   gx: 3.95, gy: 2.30, standX: 3.35, standY: 2.25, brewTime: 0 }
   ];
 
-  // Sidewalk & entrance geometry (expands cleanly around Patio & Terrace Wing!)
+  // Sidewalk & entrance geometry (expands cleanly around spacious Patio, Wing & Conservatory!)
   function getSidewalkBounds() {
+    var hasRight = hasExp('exp_patio') || hasExp('exp_conservatory');
+    var hasFront = hasExp('exp_wing') || hasExp('exp_conservatory');
     return {
-      maxX: hasExp('exp_patio') ? 9.65 : 7.75,
-      maxY: hasExp('exp_wing') ? 9.45 : 7.70
+      maxX: hasRight ? 9.95 : 7.75,
+      maxY: hasFront ? 9.75 : 7.70
     };
   }
   function getSlabDrop() {
@@ -1001,19 +1274,22 @@
   }
 
   function updateCameraMetrics() {
-    // Fit the cutaway café room plus expanded decks and cozy street storefront below
+    // Fit cutaway café room, spacious Patio/Wing/Conservatory decks, Office loft & street storefront
+    var hasRight = hasExp('exp_patio') || hasExp('exp_conservatory');
+    var hasFront = hasExp('exp_wing') || hasExp('exp_conservatory');
     var expZoom = 1.0;
-    if (hasExp('exp_patio') && hasExp('exp_wing')) expZoom = 0.74;
-    else if (hasExp('exp_patio')) expZoom = 0.81;
-    else if (hasExp('exp_wing')) expZoom = 0.82;
+    if (hasRight && hasFront) expZoom = 0.72;
+    else if (hasRight) expZoom = 0.79;
+    else if (hasFront) expZoom = 0.80;
+    if (hasExp('exp_office')) expZoom *= 0.96;
     var fitW = (W * 1.02) / ROOM_ART.w;
     var fitH = H / (ROOM_ART.h * 0.68);
     var baseScale = Math.min(fitW, fitH) * expZoom;
     var scale = baseScale * camZoom;
     bgW = ROOM_ART.w * scale;
     bgH = ROOM_ART.h * scale;
-    bgX = (W - bgW) * 0.5 - (hasExp('exp_patio') ? bgW * 0.08 : 0);
-    bgY = H * (hasExp('exp_wing') ? 0.435 : 0.468) - bgH * 0.50;
+    bgX = (W - bgW) * 0.5 - (hasRight ? bgW * 0.085 : 0);
+    bgY = H * (hasExp('exp_office') ? 0.48 : (hasFront ? 0.435 : 0.468)) - bgH * 0.50;
     ORIGIN_X = bgX + ROOM_ART.topX * bgW;
     ORIGIN_Y = bgY + ROOM_ART.topY * bgH;
     TILE_W = (2 * ROOM_ART.spanX * bgW) / GRID_N;
@@ -1025,6 +1301,7 @@
   // ==========================================================
   function startNewDay() {
     recalcQuota();
+    var hqEarned = processFranchiseShift();
     phase = 'day';
     servedToday = 0;
     totalSpawnedToday = 0;
@@ -1054,7 +1331,11 @@
     document.getElementById('decorDrawer').classList.remove('show');
     document.getElementById('btnDecorate').classList.remove('active');
     updateHud();
-    showToast('Good morning! Day ' + S.day + ' is open');
+    if (hqEarned > 0) {
+      showToast('Day ' + S.day + '! Franchise HQ earned +' + hqEarned + ' ♥');
+    } else {
+      showToast('Good morning! Day ' + S.day + ' is open');
+    }
     sfxChime();
   }
 
@@ -1321,6 +1602,18 @@
 
     // Street pedestrians strolling around the café corner sidewalk (day & night!)
     updatePassersby(dt);
+
+    // Gentle passive Franchise HQ trickle (zero stress bonus while playing!)
+    if (hasExp('exp_office') && getOpenBranchIds().length > 0) {
+      hqTickTimer += dt;
+      if (hqTickTimer >= 45) {
+        hqTickTimer = 0;
+        var passive = Math.max(1, getOpenBranchIds().length);
+        S.hq.vault = (S.hq.vault || 0) + passive;
+        saveState();
+        updateHud();
+      }
+    }
 
     // Customer spawning (strictly capped to total chairs!) & street -> doorway -> queue stepping
     if (phase === 'day') {
@@ -1969,8 +2262,9 @@
     // Warm golden doorway light spill & street lamp pool on the sidewalk (underneath pedestrians' feet!)
     if (S.lightsOn) {
       var swP = getSidewalkBounds();
+      var hasRightP = hasExp('exp_patio') || hasExp('exp_conservatory');
       var lampGx = swP.maxX - 0.24;
-      var lampGy = hasExp('exp_patio') ? 5.65 : 4.45;
+      var lampGy = hasRightP ? 5.65 : 4.45;
       var lp = streetIso(lampGx, lampGy);
       var lPulse = 0.90 + Math.sin(clockT * 2.1) * 0.10;
       ctx.save();
@@ -2040,12 +2334,12 @@
     if (!hasExp('exp_wing')) {
       drawBrickRun(2.78, 6.02, 5.98, 6.02, frontCol, bLine);
     } else {
-      drawBrickRun(2.78, 6.02, 3.28, 6.02, frontCol, bLine);
+      drawBrickRun(2.78, 6.02, 3.16, 6.02, frontCol, bLine);
     }
     if (!hasExp('exp_patio')) {
       drawBrickRun(6.02, 5.98, 6.02, 0.02, sideCol, bLine);
-    } else {
-      drawBrickRun(6.02, 5.98, 6.02, 5.56, sideCol, bLine);
+    } else if (!hasExp('exp_conservatory')) {
+      drawBrickRun(6.02, 5.98, 6.02, 5.64, sideCol, bLine);
     }
   }
 
@@ -2413,12 +2707,16 @@
       drawFairyLights(wallH - 6);
     }
 
-    // Draw expanded honey-oak decks seamlessly along the cutaway edges
-    if (hasExp('exp_patio')) drawExpansionDeck(6.0, 0.4, 8.15, 5.55, 'patio');
-    if (hasExp('exp_wing'))  drawExpansionDeck(3.30, 6.0, 6.20, 7.95, 'wing');
+    // Draw expanded honey-oak & sunlit conservatory decks seamlessly along the cutaway edges
+    if (hasExp('exp_patio'))        drawExpansionDeck(6.0, 0.35, 8.45, 5.65, 'patio');
+    if (hasExp('exp_wing'))         drawExpansionDeck(3.15, 6.0, 6.80, 8.25, 'wing');
+    if (hasExp('exp_conservatory')) drawExpansionDeck(6.0, 5.65, 8.45, 8.25, 'conservatory');
 
     // Brick storefront foundation trim & evening doorway light spill
     drawStorefrontFoundation();
+
+    // Rooftop Manager's Office Loft (unlocked after hiring 1+ staff & buying Manager's Office!)
+    if (hasExp('exp_office')) drawOfficeLoft();
 
     // Open front-left doorway step & Welcome Mat (clear entrance indicator!)
     var st0 = iso(1.75, 5.98, 0), st1 = iso(2.75, 5.98, 0), st2 = iso(2.75, 6.26, 0), st3 = iso(1.75, 6.26, 0);
@@ -2515,55 +2813,179 @@
     ctx.strokeStyle = LINE;
     ctx.lineWidth = Math.max(1.4, 2.0 * s);
 
+    var isCons = (kind === 'conservatory');
+    var hasJoined = hasExp('exp_conservatory');
     // Side faces (thick wooden deck slab matching main room!)
-    ctx.fillStyle = nightAlpha > 0.5 ? '#6A443A' : '#A97047';
+    ctx.fillStyle = nightAlpha > 0.5 ? (isCons ? '#5D524A' : '#6A443A') : (isCons ? '#A3947E' : '#A97047');
     ctx.beginPath(); ctx.moveTo(p3.x, p3.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p2.x, p2.y + slabH); ctx.lineTo(p3.x, p3.y + slabH); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = nightAlpha > 0.5 ? '#553630' : '#8A5635';
+    ctx.fillStyle = nightAlpha > 0.5 ? (isCons ? '#4C423B' : '#553630') : (isCons ? '#857764' : '#8A5635');
     ctx.beginPath(); ctx.moveTo(p2.x, p2.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p1.x, p1.y + slabH); ctx.lineTo(p2.x, p2.y + slabH); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-    // Warm honey-oak deck surface
-    ctx.fillStyle = nightAlpha > 0.5 ? '#A87956' : '#E5B982';
+    // Warm honey-oak deck surface (or cream-sage checkerboard tiles for the Conservatory hall!)
+    ctx.fillStyle = isCons
+      ? (nightAlpha > 0.5 ? '#8E8371' : '#F3E8D0')
+      : (nightAlpha > 0.5 ? '#A87956' : '#E5B982');
     ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-    // Wood plank lines
-    ctx.strokeStyle = nightAlpha > 0.5 ? 'rgba(62,36,34,0.28)' : 'rgba(130,82,50,0.22)';
-    ctx.lineWidth = 1.2;
-    var step = 0.5;
-    for (var pl = gx0 + step; pl < gx1; pl += step) {
-      var a = iso(pl, gy0, 0), b = iso(pl, gy1, 0);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    if (isCons) {
+      ctx.save();
+      ctx.clip();
+      var sageTile = nightAlpha > 0.5 ? '#6D7862' : '#D5E1C7';
+      var tStep = 0.62;
+      for (var tx = gx0; tx < gx1; tx += tStep) {
+        for (var ty = gy0; ty < gy1; ty += tStep) {
+          var ix = Math.floor((tx - gx0) / tStep + 0.01);
+          var iy = Math.floor((ty - gy0) / tStep + 0.01);
+          if ((ix + iy) % 2 === 0) continue;
+          var c0 = iso(tx, ty, 0), c1 = iso(tx + tStep, ty, 0), c2 = iso(tx + tStep, ty + tStep, 0), c3 = iso(tx, ty + tStep, 0);
+          ctx.fillStyle = sageTile;
+          ctx.beginPath(); ctx.moveTo(c0.x, c0.y); ctx.lineTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.lineTo(c3.x, c3.y); ctx.closePath(); ctx.fill();
+        }
+      }
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = nightAlpha > 0.5 ? 'rgba(62,36,34,0.28)' : 'rgba(130,82,50,0.22)';
+      ctx.lineWidth = 1.2;
+      var step = 0.5;
+      for (var pl = gx0 + step; pl < gx1; pl += step) {
+        var a = iso(pl, gy0, 0), b = iso(pl, gy1, 0);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
     }
 
-    // Subtle wooden deck border rail posts (outer corners only — never cuts across chairs!)
+    // Subtle wooden deck border rail posts (outer corners only — never cuts through joined halls!)
+    var posts;
+    if (kind === 'patio') {
+      posts = hasJoined ? [iso(gx1 - 0.1, gy0 + 0.1, 0), iso(gx1 - 0.1, gy1, 0)] : [iso(gx1 - 0.1, gy0 + 0.1, 0), iso(gx1 - 0.1, gy1 - 0.1, 0)];
+    } else if (kind === 'wing') {
+      posts = hasJoined ? [iso(gx0 + 0.1, gy1 - 0.1, 0), iso(gx1, gy1 - 0.1, 0)] : [iso(gx0 + 0.1, gy1 - 0.1, 0), iso(gx1 - 0.1, gy1 - 0.1, 0)];
+    } else {
+      posts = [iso(gx0 + 0.1, gy1 - 0.1, 0), iso(gx1 - 0.1, gy1 - 0.1, 0), iso(gx1 - 0.1, gy0 + 0.1, 0)];
+    }
     ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.3, 1.7 * s);
-    var posts = kind === 'patio'
-      ? [iso(gx1 - 0.1, gy0 + 0.1, 0), iso(gx1 - 0.1, gy1 - 0.1, 0)]
-      : [iso(gx0 + 0.1, gy1 - 0.1, 0), iso(gx1 - 0.1, gy1 - 0.1, 0)];
     var postTopH = postH * 1.45;
     for (var pi = 0; pi < posts.length; pi++) {
+      if (isCons && pi !== 1) continue;
       var bp = posts[pi];
       ctx.fillStyle = nightAlpha > 0.5 ? '#7D5142' : '#B97F52';
       ctx.fillRect(bp.x - 2.4 * s, bp.y - postTopH, 4.8 * s, postTopH);
       ctx.strokeRect(bp.x - 2.4 * s, bp.y - postTopH, 4.8 * s, postTopH);
     }
-    // Gentle drooping fairy-light string & warm bulbs between corner posts
-    var pA = posts[0], pB = posts[1];
-    var yA = pA.y - postTopH + 4 * s, yB = pB.y - postTopH + 4 * s;
-    var midX = (pA.x + pB.x) * 0.5, midY = (yA + yB) * 0.5 + 10 * s;
-    ctx.beginPath();
-    ctx.moveTo(pA.x, yA);
-    ctx.quadraticCurveTo(midX, midY, pB.x, yB);
-    ctx.stroke();
-    if (S.lightsOn) {
-      for (var bt = 0; bt <= 4; bt++) {
-        var u = bt / 4;
-        var qx = (1 - u) * (1 - u) * pA.x + 2 * (1 - u) * u * midX + u * u * pB.x;
-        var qy = (1 - u) * (1 - u) * yA + 2 * (1 - u) * u * midY + u * u * yB;
-        drawGlow(qx, qy, 16 * s, 'rgba(255, 236, 168, 0.95)', (0.42 + nightAlpha * 0.45));
-        ctx.fillStyle = '#FFF5BE';
-        ctx.beginPath(); ctx.arc(qx, qy, 2.8 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    for (var seg = 0; seg < posts.length - 1; seg++) {
+      var pA = posts[seg], pB = posts[seg + 1];
+      var yA = pA.y - postTopH + 4 * s, yB = pB.y - postTopH + 4 * s;
+      var midX = (pA.x + pB.x) * 0.5, midY = (yA + yB) * 0.5 + 10 * s;
+      ctx.beginPath();
+      ctx.moveTo(pA.x, yA);
+      ctx.quadraticCurveTo(midX, midY, pB.x, yB);
+      ctx.stroke();
+      if (S.lightsOn) {
+        for (var bt = 0; bt <= 4; bt++) {
+          var u = bt / 4;
+          var qx = (1 - u) * (1 - u) * pA.x + 2 * (1 - u) * u * midX + u * u * pB.x;
+          var qy = (1 - u) * (1 - u) * yA + 2 * (1 - u) * u * midY + u * u * pB.y;
+          drawGlow(qx, qy, 16 * s, 'rgba(255, 236, 168, 0.95)', (0.42 + nightAlpha * 0.45));
+          ctx.fillStyle = '#FFF5BE';
+          ctx.beginPath(); ctx.arc(qx, qy, 2.8 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
       }
     }
+    ctx.restore();
+  }
+
+  function getOfficeHitbox() {
+    var x = Math.min(W - 72, Math.max(bgX + bgW * 0.72, W * 0.67));
+    var y = Math.max(178, bgY + bgH * 0.215);
+    return { x: x, y: y, r: 50 };
+  }
+
+  function drawOfficeLoft() {
+    var hb = getOfficeHitbox();
+    var cx = hb.x, cy = hb.y;
+    var s = Math.max(0.76, Math.min(1.05, W / 390));
+    var n = nightAlpha;
+    var fw = 48 * s, fh = 22 * s, wallH = 38 * s;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(89, 52, 54, 0.14)';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 16 * s, 50 * s, 12 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = 'rgba(89, 52, 54, 0.38)';
+    ctx.lineWidth = Math.max(1.2, 1.5 * s);
+    ctx.setLineDash([3 * s, 3 * s]);
+    ctx.beginPath(); ctx.moveTo(cx - 8 * s, cy + 14 * s); ctx.lineTo(cx - 18 * s, cy + 44 * s); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.3, 1.7 * s); ctx.lineJoin = 'round';
+    var pT = { x: cx, y: cy - fh * 0.5 }, pR = { x: cx + fw, y: cy };
+    var pB = { x: cx, y: cy + fh * 0.5 }, pL = { x: cx - fw, y: cy };
+    var slab = 7 * s;
+    ctx.fillStyle = lerpHex('#A97047', '#6A443A', n);
+    ctx.beginPath(); ctx.moveTo(pL.x, pL.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pB.x, pB.y + slab); ctx.lineTo(pL.x, pL.y + slab); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = lerpHex('#8A5635', '#553630', n);
+    ctx.beginPath(); ctx.moveTo(pB.x, pB.y); ctx.lineTo(pR.x, pR.y); ctx.lineTo(pR.x, pR.y + slab); ctx.lineTo(pB.x, pB.y + slab); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = lerpHex('#FFF2DB', '#C8AC98', n);
+    ctx.beginPath(); ctx.moveTo(pT.x, pT.y); ctx.lineTo(pL.x, pL.y); ctx.lineTo(pL.x, pL.y - wallH); ctx.lineTo(pT.x, pT.y - wallH); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = lerpHex('#F6E0BE', '#B89A89', n);
+    ctx.beginPath(); ctx.moveTo(pT.x, pT.y); ctx.lineTo(pR.x, pR.y); ctx.lineTo(pR.x, pR.y - wallH); ctx.lineTo(pT.x, pT.y - wallH); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = lerpHex('#E6BA84', '#A07454', n);
+    ctx.beginPath(); ctx.moveTo(pT.x, pT.y); ctx.lineTo(pR.x, pR.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pL.x, pL.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Little left sunlit window pane with mullion crossbars
+    ctx.fillStyle = n > 0.5 ? '#7E90B0' : '#FFEFC2';
+    ctx.beginPath();
+    ctx.moveTo(cx - 32 * s, cy - 11 * s); ctx.lineTo(cx - 14 * s, cy - 16 * s);
+    ctx.lineTo(cx - 14 * s, cy - 30 * s); ctx.lineTo(cx - 32 * s, cy - 25 * s);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 23 * s, cy - 13.5 * s); ctx.lineTo(cx - 23 * s, cy - 27.5 * s);
+    ctx.moveTo(cx - 32 * s, cy - 18 * s); ctx.lineTo(cx - 14 * s, cy - 23 * s);
+    ctx.stroke();
+
+    // Corkboard on right wall with live pins for open sister cafés
+    ctx.fillStyle = '#C99668';
+    ctx.beginPath();
+    ctx.moveTo(cx + 10 * s, cy - 15 * s); ctx.lineTo(cx + 32 * s, cy - 9 * s);
+    ctx.lineTo(cx + 32 * s, cy - 25 * s); ctx.lineTo(cx + 10 * s, cy - 31 * s);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    var openCount = getOpenBranchIds().length;
+    var pinCols = ['#E47F7B', '#7E9A68', '#E59A4B', '#7CA0B2'];
+    for (var pi = 0; pi < openCount; pi++) {
+      ctx.fillStyle = pinCols[pi % pinCols.length];
+      ctx.beginPath(); ctx.arc(cx + (15 + pi * 4.5) * s, cy - (23 - (pi % 2) * 5) * s, 2.2 * s, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Miniature honey-oak desk & glowing laptop
+    ctx.fillStyle = '#C88D56';
+    drawRoundRect(ctx, cx - 22 * s, cy - 12 * s, 26 * s, 10 * s, 2.5 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#D5ECF2';
+    drawRoundRect(ctx, cx - 15 * s, cy - 22 * s, 13 * s, 9 * s, 1.8 * s); ctx.fill(); ctx.stroke();
+    if (S.lightsOn) drawGlow(cx - 8 * s, cy - 18 * s, 18 * s, 'rgba(198, 236, 248, 0.9)', 0.35 + n * 0.35);
+    ctx.fillStyle = '#7E9A68';
+    drawRoundRect(ctx, cx + 6 * s, cy - 10 * s, 10 * s, 11 * s, 3 * s); ctx.fill(); ctx.stroke();
+    // Mini corner potted plant inside Office loft
+    ctx.fillStyle = '#C97A5C';
+    drawRoundRect(ctx, cx + 22 * s, cy - 6 * s, 8 * s, 7 * s, 2 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#8FA673';
+    ctx.beginPath(); ctx.arc(cx + 26 * s, cy - 11 * s, 5.2 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (S.lightsOn) drawGlow(cx, cy - 34 * s, 24 * s, 'rgba(255, 232, 152, 0.95)', 0.25 + n * 0.45);
+    ctx.fillStyle = S.lightsOn ? '#FFF3B6' : '#DFD2C0';
+    ctx.beginPath(); ctx.arc(cx, cy - 35 * s, 3.8 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Floating clickable "Office HQ" badge pill (gold if hearts ready in HQ Vault!)
+    var bob = Math.sin(clockT * 2.8) * 1.8 * s;
+    var hasVault = (S.hq && S.hq.vault > 0);
+    var label = hasVault ? ('HQ +' + S.hq.vault + '♥') : 'Office HQ';
+    ctx.font = '800 ' + Math.round(10 * s) + 'px sans-serif';
+    var bw = ctx.measureText(label).width + 14 * s;
+    var bx = cx - bw * 0.5, by = cy + 12 * s + bob;
+    ctx.fillStyle = hasVault ? '#FFD68A' : 'rgba(255, 248, 236, 0.95)';
+    drawRoundRect(ctx, bx, by, bw, 17 * s, 8.5 * s);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = LINE; ctx.textAlign = 'center';
+    ctx.fillText(label, cx, by + 11.8 * s);
     ctx.restore();
   }
 
@@ -3052,9 +3474,10 @@
       }
     });
 
-    // Patio & Terrace Planter Boxes (unlocked with expansions)
+    // Patio, Terrace & Conservatory Planter Boxes (unlocked with expansions)
     if (hasExp('exp_patio')) {
-      [[7.82, 0.72], [7.82, 5.18]].forEach(function(pt) {
+      var pPts = hasExp('exp_conservatory') ? [[8.12, 0.68]] : [[8.12, 0.68], [8.12, 5.26]];
+      pPts.forEach(function(pt) {
         drawables.push({
           depth: pt[0] + pt[1],
           fn: function() {
@@ -3066,7 +3489,8 @@
       });
     }
     if (hasExp('exp_wing')) {
-      [[3.72, 7.72], [5.90, 7.72]].forEach(function(pt) {
+      var wPts = hasExp('exp_conservatory') ? [[3.58, 7.98]] : [[3.58, 7.98], [6.40, 7.98]];
+      wPts.forEach(function(pt) {
         drawables.push({
           depth: pt[0] + pt[1],
           fn: function() {
@@ -3075,6 +3499,16 @@
             drawSpriteAt('patio_planter', pp.x, pp.y + TILE_H * 0.18, TILE_W * 0.95, { anchorY: 0.92, flipX: true });
           }
         });
+      });
+    }
+    if (hasExp('exp_conservatory')) {
+      drawables.push({
+        depth: 8.12 + 7.95,
+        fn: function() {
+          var pp = iso(8.12, 7.95, 0);
+          drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.42, TILE_H * 0.22, 0.18);
+          drawSpriteAt('patio_planter', pp.x, pp.y + TILE_H * 0.18, TILE_W * 0.96, { anchorY: 0.92 });
+        }
       });
     }
 
@@ -3089,16 +3523,17 @@
     }
     drawables.push({ depth: 1.66 + 6.18, fn: function() { drawDoorLantern(1.66, 6.18); } });
     drawables.push({ depth: 2.84 + 6.18, fn: function() { drawDoorLantern(2.84, 6.18); } });
-    // Vintage dusty-blue bicycle parked out front (shifts cleanly to the corner if Terrace Wing is built!)
-    var bikeGx = hasExp('exp_wing') ? 7.05 : 4.98;
-    var bikeGy = hasExp('exp_wing') ? 6.45 : 6.40;
+    // Vintage dusty-blue bicycle parked out front (shifts cleanly past Wing/Conservatory!)
+    var bikeGx = hasExp('exp_conservatory') ? 7.22 : (hasExp('exp_wing') ? 7.35 : 4.98);
+    var bikeGy = hasExp('exp_conservatory') ? 8.62 : (hasExp('exp_wing') ? 6.45 : 6.40);
     drawables.push({ depth: bikeGx + bikeGy + 0.05, fn: function() { drawVintageBicycle(bikeGx, bikeGy); } });
     // Corner wrought-iron street lamp post with hanging "CAFÉ" oval sign (synced to drawStorefrontFoundation glow!)
+    var hasRightS = hasExp('exp_patio') || hasExp('exp_conservatory');
     var lampGx = swB.maxX - 0.24;
-    var lampGy = hasExp('exp_patio') ? 5.65 : 4.45;
+    var lampGy = hasRightS ? 5.65 : 4.45;
     drawables.push({ depth: lampGx + lampGy + 0.2, fn: function() { drawStreetLamp(lampGx, lampGy); } });
     // Potted terracotta monstera plant near the right sidewalk corner
-    if (!hasExp('exp_patio')) {
+    if (!hasRightS) {
       drawables.push({ depth: (swB.maxX - 0.36) + 2.35, fn: function() { drawCornerShrub(swB.maxX - 0.36, 2.35, 0.95); } });
     }
 
@@ -3309,6 +3744,16 @@
       return;
     }
 
+    // Check Rooftop Manager's Office Loft tap
+    if (hasExp('exp_office')) {
+      var ohb = getOfficeHitbox();
+      if (Math.hypot(sx - ohb.x, sy - ohb.y) < ohb.r) {
+        openHqModal();
+        sfxPop();
+        return;
+      }
+    }
+
     // Check Mystery Parcel tap on the welcome mat
     if (S.parcelPending && phase === 'day') {
       var pp = iso(2.25, 5.62, 10);
@@ -3499,9 +3944,14 @@
     document.getElementById('chairPill').className = 'pill' + (activeGuests >= totalChairs && phase === 'day' ? ' full' : '');
     document.getElementById('shopHearts').textContent = S.hearts;
     var tblCount = getActiveTables().length;
-    var tierName = hasExp('exp_wing') ? 'Grand Terrace Café' : (hasExp('exp_patio') ? 'Garden Patio Café' : 'Cozy Nook');
+    var tierName = hasExp('exp_conservatory') ? 'Grand Conservatory Café'
+      : (hasExp('exp_wing') ? 'Grand Terrace Café' : (hasExp('exp_patio') ? 'Garden Patio Café' : 'Cozy Nook'));
     document.getElementById('shopSummary').textContent = tierName + ' • ' + totalChairs + ' chairs • ' + tblCount + ' tables';
     document.getElementById('scrapDot').className = 'notif-dot' + (S.unreadNotes ? ' show' : '');
+    var btnOff = document.getElementById('btnOffice');
+    if (btnOff) btnOff.style.display = hasExp('exp_office') ? 'inline-flex' : 'none';
+    var hqDot = document.getElementById('hqDot');
+    if (hqDot) hqDot.className = 'notif-dot' + ((S.hq && S.hq.vault > 0) ? ' show' : '');
     document.getElementById('btnLights').className = 'icon-btn' + (S.lightsOn ? ' active' : '');
 
     var trayEl = document.getElementById('trayPill');
@@ -3551,17 +4001,39 @@
       : (currentShopTab === 'expand' ? EXPANSIONS
       : (currentShopTab === 'decor' ? DECOR_CATALOG : UPGRADES));
 
+    if (currentShopTab === 'tables') {
+      var note = document.createElement('div');
+      note.className = 'shop-note';
+      note.innerHTML = '<span>Expand your café first so every table stays roomy!</span>';
+      var goExp = document.createElement('button');
+      goExp.textContent = 'Expand →';
+      goExp.onclick = function() {
+        currentShopTab = 'expand';
+        var tBtns = document.querySelectorAll('.tab-btn');
+        for (var j = 0; j < tBtns.length; j++) tBtns[j].classList.toggle('active', tBtns[j].getAttribute('data-tab') === 'expand');
+        renderShopTab();
+      };
+      note.appendChild(goExp);
+      list.appendChild(note);
+    }
+
     for (var i = 0; i < items.length; i++) {
       (function(it) {
         var owned = false;
         var lockedLabel = null;
         if (currentShopTab === 'tables') {
           owned = S.ownedTables.indexOf(it.id) >= 0;
-          if (!owned && it.requiresExp && !hasExp(it.requiresExp)) {
-            lockedLabel = it.requiresExp === 'exp_patio' ? 'Needs Patio' : 'Needs Wing';
+          if (!owned && it.requiresExp && !hasExpansionReq(it.requiresExp)) {
+            lockedLabel = it.requiresExp === 'exp_patio' ? 'Needs Patio'
+              : (it.requiresExp === 'exp_wing' ? 'Needs Wing' : 'Needs Conservatory');
           }
         } else if (currentShopTab === 'expand') {
           owned = hasExp(it.id);
+          if (!owned && it.requiresStaff && !hasHiredStaff()) {
+            lockedLabel = 'Hire 1 Staff';
+          } else if (!owned && it.requiresExp && !hasExpansionReq(it.requiresExp)) {
+            lockedLabel = 'Needs Patio+Wing';
+          }
         } else if (currentShopTab === 'upgrades' && !it.repeatable) {
           owned = S.ownedUpgrades.indexOf(it.id) >= 0;
         } else if (it.id === 'parcel') {
@@ -3605,6 +4077,11 @@
               if (it.id === 'chairs_base') showToast('Starter tables now seat 2! (+2 chairs)');
               else if (it.id === 'exp_patio') showToast('Garden Patio unlocked! Check Tables tab');
               else if (it.id === 'exp_wing') showToast('Reading Terrace Wing built! Check Tables tab');
+              else if (it.id === 'exp_conservatory') showToast('Grand Conservatory built! Check Tables tab');
+              else if (it.id === 'exp_office') {
+                unlockNote('office_open');
+                showToast("Manager's Office built! Tap Office HQ to franchise!");
+              }
             } else if (currentShopTab === 'decor') {
               if (it.id === 'scarf') {
                 S.shibaScarf = true;
@@ -3653,14 +4130,210 @@
     document.getElementById('scrapModal').classList.add('show');
   }
 
+  function openHqModal() {
+    if (!hasExp('exp_office')) {
+      showToast("Hire 1 staff & build Manager's Office first!");
+      return;
+    }
+    closeModals();
+    updateHud();
+    document.getElementById('hqModal').classList.add('show');
+    renderHq();
+  }
+
+  function renderHqMapSvg() {
+    var openIds = getOpenBranchIds();
+    var lines = '';
+    var nodes = '<g><circle cx="28" cy="39" r="11" fill="#FFD68A" stroke="#593436" stroke-width="2.2"/>' +
+      '<text x="28" y="42.5" font-size="9" font-weight="800" fill="#593436" text-anchor="middle">HQ</text>' +
+      '<text x="28" y="61" font-size="8.5" font-weight="700" fill="#593436" text-anchor="middle">Flagship</text></g>';
+    for (var i = 0; i < FRANCHISE_LOCATIONS.length; i++) {
+      var loc = FRANCHISE_LOCATIONS[i];
+      var isOpen = openIds.indexOf(loc.id) >= 0;
+      var prevX = i === 0 ? 28 : FRANCHISE_LOCATIONS[i - 1].mx;
+      var prevY = i === 0 ? 39 : FRANCHISE_LOCATIONS[i - 1].my;
+      lines += '<line x1="' + prevX + '" y1="' + prevY + '" x2="' + loc.mx + '" y2="' + loc.my +
+        '" stroke="' + (isOpen ? '#7E9A68' : '#CBB39B') + '" stroke-width="2.4" stroke-dasharray="' + (isOpen ? 'none' : '4 3') + '"/>';
+      var shortName = loc.name.split(' ')[0];
+      nodes += '<g><circle cx="' + loc.mx + '" cy="' + loc.my + '" r="' + (isOpen ? 10 : 8.5) +
+        '" fill="' + (isOpen ? '#CFE0B8' : '#FFF7EA') + '" stroke="#593436" stroke-width="2" ' +
+        (isOpen ? '' : 'stroke-dasharray="3 2"') + '/>' +
+        '<text x="' + loc.mx + '" y="' + (loc.my + 3.2) + '" font-size="8.5" font-weight="800" fill="#593436" text-anchor="middle">' +
+        (isOpen ? '♥' : '+') + '</text>' +
+        '<text x="' + loc.mx + '" y="' + (loc.my + (loc.my < 35 ? 19 : -13)) +
+        '" font-size="8" font-weight="700" fill="#593436" text-anchor="middle">' + shortName + '</text></g>';
+    }
+    return '<svg viewBox="0 0 340 72" width="100%" height="68" style="display:block;">' + lines + nodes + '</svg>';
+  }
+
+  function renderHq() {
+    if (!S.hq) S.hq = { vault: 0, lastEvent: null, branches: {} };
+    var openCount = getOpenBranchIds().length;
+    var perShift = getTotalFranchisePayout();
+    var vault = S.hq.vault || 0;
+    document.getElementById('hqHearts').textContent = S.hearts;
+    document.getElementById('hqCount').textContent = openCount + '/' + FRANCHISE_LOCATIONS.length;
+    document.getElementById('hqPerShift').textContent = '+' + perShift + ' ♥';
+    var colBtn = document.getElementById('btnCollectVault');
+    colBtn.textContent = 'Collect ' + vault + ' ♥';
+    colBtn.disabled = vault <= 0;
+    document.getElementById('hqMap').innerHTML = renderHqMapSvg();
+
+    var evEl = document.getElementById('hqEvent');
+    if (S.hq.lastEvent) {
+      evEl.textContent = '✨ ' + S.hq.lastEvent;
+      evEl.style.display = 'block';
+    } else {
+      evEl.style.display = 'none';
+    }
+
+    var list = document.getElementById('hqList');
+    list.innerHTML = '';
+    for (var i = 0; i < FRANCHISE_LOCATIONS.length; i++) {
+      (function(loc) {
+        var b = getBranchState(loc.id);
+        var card = document.createElement('div');
+        if (!b) {
+          card.className = 'hq-card locked';
+          card.innerHTML =
+            '<div class="hq-card-top"><div><div class="hq-card-title">' + loc.name + '</div>' +
+            '<div class="hq-card-sub">' + loc.desc + ' Base: +' + loc.basePayout + ' ♥/shift.</div></div></div>';
+          var openBtn = document.createElement('button');
+          openBtn.className = 'buy-btn';
+          openBtn.style.marginTop = '8px';
+          openBtn.textContent = 'Open Café • ' + loc.cost + ' ♥';
+          openBtn.disabled = S.hearts < loc.cost;
+          openBtn.onclick = function() {
+            if (S.hearts < loc.cost) return;
+            S.hearts -= loc.cost;
+            S.hq.branches[loc.id] = { staffLv: 1, decorLv: 1, focus: 'balanced', promo: false };
+            unlockNote('first_franchise');
+            saveState(); sfxBuy(); updateHud(); renderHq();
+            showToast('Opened ' + loc.name + '! Earning +' + getBranchPayout(loc) + ' ♥/shift');
+          };
+          card.appendChild(openBtn);
+          list.appendChild(card);
+          return;
+        }
+
+        var staffLv = b.staffLv || 1;
+        var decorLv = b.decorLv || 1;
+        var focus = b.focus || 'balanced';
+        var payout = getBranchPayout(loc);
+        var starsCount = Math.min(5, 1 + (staffLv - 1) + (decorLv - 1) + (focus === loc.favFocus ? 1 : 0));
+        var starsStr = '★★★★★'.slice(0, starsCount) + '☆☆☆☆☆'.slice(0, 5 - starsCount);
+        var focusLabel = focus.charAt(0).toUpperCase() + focus.slice(1);
+        var isMatch = (focus === loc.favFocus);
+
+        card.className = 'hq-card';
+        card.innerHTML =
+          '<div class="hq-card-top">' +
+            '<div><div class="hq-card-title">' + loc.name + '</div>' +
+            '<div class="hq-card-sub">' + loc.desc + '</div></div>' +
+            '<div class="hq-stars" title="Branch Rating">' + starsStr + '</div>' +
+          '</div>' +
+          '<div class="hq-badges">' +
+            '<span class="hq-badge">+' + payout + ' ♥/shift</span>' +
+            '<span class="hq-badge' + (isMatch ? ' match' : '') + '">' + (isMatch ? '✨ Favorite: ' : 'Focus: ') + focusLabel + '</span>' +
+            (b.promo ? '<span class="hq-badge promo">2× Next Shift!</span>' : '') +
+          '</div>';
+
+        var grid = document.createElement('div');
+        grid.className = 'hq-controls';
+
+        // 1. Cycle Specialty Focus
+        var btnFocus = document.createElement('button');
+        btnFocus.className = 'hq-btn' + (isMatch ? ' sage' : '');
+        btnFocus.textContent = 'Menu: ' + focusLabel;
+        btnFocus.onclick = function() {
+          var order = ['balanced', 'roastery', 'bakery'];
+          var idx = order.indexOf(focus);
+          b.focus = order[(idx + 1) % order.length];
+          saveState(); sfxPop(); renderHq();
+        };
+        grid.appendChild(btnFocus);
+
+        // 2. Upgrade Staff Team (Lv 1..3)
+        var sCost = 22 + staffLv * 16;
+        var btnStaff = document.createElement('button');
+        btnStaff.className = 'hq-btn';
+        if (staffLv >= 3) {
+          btnStaff.textContent = 'Staff MAX (Lv 3)';
+          btnStaff.disabled = true;
+        } else {
+          btnStaff.textContent = 'Staff Lv ' + staffLv + '→' + (staffLv + 1) + ' (' + sCost + '♥)';
+          btnStaff.disabled = S.hearts < sCost;
+          btnStaff.onclick = function() {
+            if (S.hearts < sCost) return;
+            S.hearts -= sCost; b.staffLv = staffLv + 1;
+            saveState(); sfxBuy(); updateHud(); renderHq();
+            showToast(loc.name + ' team upgraded! (+3 ♥/shift)');
+          };
+        }
+        grid.appendChild(btnStaff);
+
+        // 3. Renovate Decor (Lv 1..3)
+        var dCost = 18 + decorLv * 14;
+        var btnDecor = document.createElement('button');
+        btnDecor.className = 'hq-btn';
+        if (decorLv >= 3) {
+          btnDecor.textContent = 'Decor MAX (Lv 3)';
+          btnDecor.disabled = true;
+        } else {
+          btnDecor.textContent = 'Decor Lv ' + decorLv + '→' + (decorLv + 1) + ' (' + dCost + '♥)';
+          btnDecor.disabled = S.hearts < dCost;
+          btnDecor.onclick = function() {
+            if (S.hearts < dCost) return;
+            S.hearts -= dCost; b.decorLv = decorLv + 1;
+            saveState(); sfxBuy(); updateHud(); renderHq();
+            showToast(loc.name + ' renovated! (+2 ♥/shift)');
+          };
+        }
+        grid.appendChild(btnDecor);
+
+        // 4. Optional Cozy Promo (6 ♥ -> 2× next shift payout!)
+        var btnPromo = document.createElement('button');
+        btnPromo.className = 'hq-btn gold';
+        if (b.promo) {
+          btnPromo.textContent = 'Promo Active ✓';
+          btnPromo.disabled = true;
+        } else {
+          btnPromo.textContent = 'Run 2× Promo (6♥)';
+          btnPromo.disabled = S.hearts < 6;
+          btnPromo.onclick = function() {
+            if (S.hearts < 6) return;
+            S.hearts -= 6; b.promo = true;
+            saveState(); sfxChime(); updateHud(); renderHq();
+            showToast('2× promo booked for ' + loc.name + '!');
+          };
+        }
+        grid.appendChild(btnPromo);
+
+        card.appendChild(grid);
+        list.appendChild(card);
+      })(FRANCHISE_LOCATIONS[i]);
+    }
+  }
+
   function closeModals() {
     document.getElementById('browserModal').classList.remove('show');
     document.getElementById('scrapModal').classList.remove('show');
+    document.getElementById('hqModal').classList.remove('show');
   }
 
   // Wire UI Events
   document.getElementById('btnDecorate').onclick = function() { toggleDecorateMode(); };
   document.getElementById('btnDoneDecor').onclick = function() { toggleDecorateMode(false); };
+  document.getElementById('btnOffice').onclick = openHqModal;
+  document.getElementById('closeHq').onclick = closeModals;
+  document.getElementById('btnCollectVault').onclick = function() {
+    var amt = (S.hq && S.hq.vault) || 0;
+    if (amt <= 0) return;
+    S.hearts += amt;
+    S.hq.vault = 0;
+    saveState(); sfxChime(); updateHud(); renderHq();
+    showToast('Collected +' + amt + ' ♥ from sister cafés!');
+  };
   document.getElementById('btnScrapbook').onclick = openScrapbook;
   document.getElementById('btnLights').onclick = function() {
     S.lightsOn = !S.lightsOn; saveState(); sfxPop(); updateHud();
