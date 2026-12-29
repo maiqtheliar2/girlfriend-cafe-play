@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>Willow &amp; Brew — Isometric Café</title>
+<title>Girlfriend's Café</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23FFF7EA' stroke='%23593436' stroke-width='2'/%3E%3Cpath d='M9 13h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-6z' fill='%23C9864C' stroke='%23593436' stroke-width='2'/%3E%3Cpath d='M20 14h2a2.5 2.5 0 0 1 0 5h-2' fill='none' stroke='%23593436' stroke-width='2'/%3E%3Cpath d='M12 9c0-1.5 1-2 1-3M16 9c0-1.5 1-2 1-3' fill='none' stroke='%23E59A4B' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E" />
 <style>
   :root {
@@ -361,16 +361,16 @@
         <span class="win-dot" style="background:#F2C46D;"></span>
         <span class="win-dot" style="background:#93B874;"></span>
       </div>
-      <div class="url-bar">cozynet://willow-supply.shop</div>
+      <div class="url-bar">cozynet://girlfriends-cafe.shop</div>
       <button class="close-x" id="closeBrowser">&times;</button>
     </div>
     <div class="browser-banner">
       <div>
-        <h2>CozyNet Café Supply</h2>
+        <h2>Girlfriend's Café Supply</h2>
         <p id="shopSummary">Closing time! Treat your café to something warm.</p>
       </div>
       <div class="pill" style="background:#FFFDF8;">
-        <svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.6-9.1C.9 8.6 2.8 5 6.4 5c2.1 0 3.7 1.1 4.6 2.5C11.9 6.1 13.5 5 15.6 5c3.6 0 5.5 3.6 4 6.9C19.5 16.3 12 21 12 21z" fill="#E47F7B" stroke="#5A3936" stroke-width="2"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.6-9.1C.9 8.6 2.8 5 6.4 5c2.1 0 3.7 1.1 4.6 2.5C11.9 6.1 13.5 5 15.6 5c3.6 0 5.5 3.6 4 6.9C19.5 16.3 12 21 12 21z" fill="#E47F7B" stroke="#593436" stroke-width="2"/></svg>
         <span id="shopHearts">10</span>
       </div>
     </div>
@@ -396,7 +396,7 @@
         <span class="win-dot" style="background:#E47F7B;"></span>
         <span class="win-dot" style="background:#F2C46D;"></span>
       </div>
-      <div class="url-bar">Willow &amp; Brew — Polaroid Scrapbook</div>
+      <div class="url-bar">Girlfriend's Café — Polaroid Scrapbook</div>
       <button class="close-x" id="closeScrap">&times;</button>
     </div>
     <div class="shop-list" id="scrapList" style="padding-top:12px;"></div>
@@ -415,7 +415,7 @@
       id: 'welcome',
       title: 'Grand Opening!',
       unlockText: 'Unlocked on Day 1',
-      note: 'Welcome to Willow & Brew! No timers, no burnt coffee—just warm sunlight, good books, and a very sleepy Shiba.'
+      note: "Welcome to Girlfriend's Café! No timers, no burnt coffee—just warm sunlight, good books, your boyfriend playing games, and sleepy pup Rocky."
     },
     {
       id: 'first_day',
@@ -463,20 +463,23 @@
   ];
 
   var DECOR_CATALOG = [
-    { id: 'rug', name: 'Woven Floor Rug', cost: 8, type: 'floor', desc: 'Warm woven rug. Place near the Shiba for happy vibes!', variants: ['#D98B7C', '#8DA378', '#E2B46D'] },
+    { id: 'rug', name: 'Woven Floor Rug', cost: 8, type: 'floor', desc: 'Warm woven rug. Place near Rocky for happy vibes!', variants: ['#D98B7C', '#8DA378', '#E2B46D'] },
     { id: 'monstera', name: 'Potted Monstera', cost: 10, type: 'floor', desc: 'Blooms tiny golden buds when placed near the window!', variants: ['#C96F4B', '#7B938C', '#D8B184'] },
     { id: 'lamp', name: 'Vintage Floor Lamp', cost: 12, type: 'floor', desc: 'Casts a soft golden halo in the evening.', variants: ['#F2C97D', '#E8A598', '#A7C19A'] },
     { id: 'armchair', name: 'Reading Armchair', cost: 16, type: 'floor', desc: 'A squishy corner chair for daydreaming.', variants: ['#C97D63', '#7E9A68', '#D9A85B'] },
     { id: 'wallart', name: 'Botanical Frame', cost: 10, type: 'wall', desc: 'Framed watercolor print for the café wall.', variants: ['#9CB380', '#E59A6B', '#92A8C2'] },
-    { id: 'scarf', name: 'Shiba Cozy Scarf', cost: 9, type: 'shiba', desc: 'Wraps your sleepy Shiba Inu in a knitted scarf!', variants: ['#D9655B', '#7E9A68', '#E5A94B'] }
+    { id: 'scarf', name: "Rocky's Cozy Scarf", cost: 9, type: 'shiba', desc: 'Wraps sleepy pup Rocky in a knitted scarf!', variants: ['#D9655B', '#7E9A68', '#E5A94B'] }
   ];
 
   var UPGRADES = [
-    { id: 'fast_brew', name: 'Copper Espresso Boiler', cost: 18, desc: 'Brews Coffee & Matcha 40% faster.' },
-    { id: 'fast_walk', name: 'Cozy Barista Shoes', cost: 18, desc: 'Barista moves 30% faster across the café & patio.' },
-    { id: 'tray3', name: 'Large Oak Tray (3 Slots)', cost: 24, desc: 'Carry 3 items at once!' },
-    { id: 'tip_jar', name: 'Ceramic Tip Jar', cost: 22, desc: 'Seated guests leave +1 bonus heart tip while eating.' },
-    { id: 'parcel', name: 'Mystery Morning Parcel', cost: 10, desc: 'Arrives on your welcome mat tomorrow with bonus hearts!', repeatable: true }
+    { id: 'staff_hana',  name: 'Hire Barista Hana', cost: 28, desc: 'Auto-brews Coffee & Matcha and serves waiting guests!' },
+    { id: 'staff_leo',   name: 'Hire Server Leo', cost: 42, desc: 'Auto-runs Pastries, Books & drinks to the front counter!' },
+    { id: 'staff_speed', name: 'Staff Barista Training', cost: 26, desc: 'Hired staff walk & serve 35% faster across the café.' },
+    { id: 'fast_brew',   name: 'Copper Espresso Boiler', cost: 18, desc: 'Brews Coffee & Matcha 40% faster.' },
+    { id: 'fast_walk',   name: 'Cozy Barista Shoes', cost: 18, desc: 'Barista moves 30% faster across the café & patio.' },
+    { id: 'tray3',       name: 'Large Oak Tray (3 Slots)', cost: 24, desc: 'Carry 3 items at once!' },
+    { id: 'tip_jar',     name: 'Ceramic Tip Jar', cost: 22, desc: 'Seated guests leave +1 bonus heart tip while eating.' },
+    { id: 'parcel',      name: 'Mystery Morning Parcel', cost: 10, desc: 'Arrives on your welcome mat tomorrow with bonus hearts!', repeatable: true }
   ];
 
   // ==========================================================
@@ -596,7 +599,8 @@
     room_day: 'assets/cafe_room_day.webp',
     room_night: 'assets/cafe_room_night.webp',
     barista: 'assets/barista.webp',
-    shiba_sleepy: 'assets/shiba_sleepy.webp',
+    boyfriend_gaming: 'assets/boyfriend_gaming.webp',
+    rocky_sleepy: 'assets/rocky_sleepy.webp',
     cust_1: 'assets/cust_1.webp',
     cust_2: 'assets/cust_2.webp',
     cust_3: 'assets/cust_3.webp',
@@ -653,17 +657,17 @@
     { id: 'matcha',  label: 'Matcha',  gx: 3.30, gy: 0.62, standX: 3.30, standY: 1.48, brewTime: 2.6, progress: 0, brewing: false, ready: false },
     { id: 'pastry',  label: 'Pastry',  gx: 0.68, gy: 1.65, standX: 1.48, standY: 1.80, brewTime: 0 },
     { id: 'book',    label: 'Book',    gx: 5.15, gy: 0.90, standX: 4.30, standY: 1.45, brewTime: 0 },
-    { id: 'counter', label: 'Counter', gx: 2.30, gy: 3.65, standX: 2.45, standY: 2.80, brewTime: 0 },
-    { id: 'shiba',   label: 'Shiba',   gx: 3.25, gy: 2.35, standX: 2.75, standY: 2.45, brewTime: 0 }
+    { id: 'counter', label: 'Counter', gx: 2.35, gy: 3.15, standX: 2.45, standY: 2.32, brewTime: 0 },
+    { id: 'shiba',   label: 'Rocky',   gx: 3.95, gy: 2.30, standX: 3.35, standY: 2.25, brewTime: 0 }
   ];
 
-  // Entrance & queue anchor along the open front-left cutaway doorway
+  // Entrance & queue anchor straight up to the long front face of the café counter bar
   var ENTRANCE = { gx: 2.25, gy: 6.75 };
   function getQueueTarget(qIdx) {
-    if (qIdx === 0) return { gx: 2.25, gy: 4.38 };
-    if (qIdx === 1) return { gx: 2.15, gy: 4.98 };
-    if (qIdx === 2) return { gx: 1.76, gy: 5.42 };
-    return { gx: Math.max(0.85, 1.32 - (qIdx - 3) * 0.42), gy: 5.56 };
+    if (qIdx === 0) return { gx: 2.15, gy: 4.18 };
+    if (qIdx === 1) return { gx: 2.15, gy: 4.86 };
+    if (qIdx === 2) return { gx: 1.88, gy: 5.44 };
+    return { gx: Math.max(0.95, 1.38 - (qIdx - 3) * 0.42), gy: 5.56 };
   }
 
   // Base tables + purchased extra tables (seats upgrade via Extra Chair Set expansion)
@@ -702,10 +706,10 @@
     dayQuota = Math.max(4, getTotalChairs() * 3);
   }
 
-  // Barista
+  // Barista (Girlfriend)
   var barista = {
-    gx: 2.35, gy: 2.25,
-    tx: 2.35, ty: 2.25,
+    gx: 2.45, gy: 2.30,
+    tx: 2.45, ty: 2.30,
     facing: 1,
     walkPhase: 0,
     moving: false,
@@ -714,8 +718,57 @@
     hop: 0
   };
 
-  // Shiba
+  // Hired AI café staff helpers
+  var helpers = [];
+  function syncHelpers() {
+    var want = [];
+    if (S.ownedUpgrades.indexOf('staff_hana') >= 0) {
+      want.push({
+        id: 'hana', name: 'Hana', sprite: 'cust_4', faceRight: true,
+        apronCol: '#6F8E5B', idleX: 1.95, idleY: 2.15, serveX: 2.05, serveY: 2.32,
+        focus: ['coffee', 'matcha', 'pastry', 'book']
+      });
+    }
+    if (S.ownedUpgrades.indexOf('staff_leo') >= 0) {
+      want.push({
+        id: 'leo', name: 'Leo', sprite: 'cust_2', faceRight: false,
+        apronCol: '#9B6549', idleX: 3.15, idleY: 1.85, serveX: 2.90, serveY: 2.28,
+        focus: ['pastry', 'book', 'coffee', 'matcha']
+      });
+    }
+    for (var i = 0; i < want.length; i++) {
+      var exists = false;
+      for (var j = 0; j < helpers.length; j++) if (helpers[j].id === want[i].id) exists = true;
+      if (!exists) {
+        var cfg = want[i];
+        helpers.push({
+          id: cfg.id, name: cfg.name, sprite: cfg.sprite, faceRight: cfg.faceRight,
+          apronCol: cfg.apronCol, idleX: cfg.idleX, idleY: cfg.idleY,
+          serveX: cfg.serveX, serveY: cfg.serveY, focus: cfg.focus,
+          gx: cfg.idleX, gy: cfg.idleY, tx: cfg.idleX, ty: cfg.idleY,
+          facing: 1, walkPhase: 0, moving: false, tray: [],
+          targetStation: null, cooldown: 0.8 + i * 0.4
+        });
+      }
+    }
+  }
+  syncHelpers();
+
+  // Rocky (sleepy pup) & Boyfriend (hanging out playing Steam Deck)
   var shiba = { happy: 0, zTimer: 0 };
+  var boyfriend = {
+    gx: 0.68, gy: 3.65,
+    talkTimer: 0,
+    quoteIdx: 0,
+    quotes: [
+      'One more level! ♥',
+      'Nice café babe!',
+      'Rocky is snoring lol',
+      'Save me a croissant?',
+      'Love this Steam Deck!',
+      'You got this! ♥'
+    ]
+  };
 
   // Customers (queue + seated/eating + leaving)
   var queue = [];
@@ -876,6 +929,15 @@
     seated = [];
     leaving = [];
     tray = [];
+    syncHelpers();
+    for (var hi = 0; hi < helpers.length; hi++) {
+      helpers[hi].tray = [];
+      helpers[hi].targetStation = null;
+      helpers[hi].gx = helpers[hi].idleX;
+      helpers[hi].gy = helpers[hi].idleY;
+      helpers[hi].tx = helpers[hi].idleX;
+      helpers[hi].ty = helpers[hi].idleY;
+    }
     spawnTimer = 0.35;
     targetZoom = 1.0;
     for (var i = 0; i < STATIONS.length; i++) {
@@ -953,7 +1015,7 @@
       shiba.happy = 2.0;
       sfxBark();
       spawnSparkles(p.x, p.y, '#FFE08A', 10);
-      spawnFloatText(p.x, p.y - 14, 'Zoomies!', '#D97B48');
+      spawnFloatText(p.x, p.y - 14, 'Rocky Zoomies!', '#D97B48');
       return;
     }
 
@@ -993,81 +1055,86 @@
         openBrowserModal();
         return;
       }
-      if (queue.length === 0) return;
-      var front = queue[0];
-      var servedAny = false;
-      for (var w = front.wants.length - 1; w >= 0; w--) {
-        var idxInTray = tray.indexOf(front.wants[w]);
-        if (idxInTray >= 0) {
-          tray.splice(idxInTray, 1);
-          front.wants.splice(w, 1);
-          servedAny = true;
-        }
-      }
-      if (!servedAny) {
-        showToast('Need ' + front.wants.join(' + ') + '!');
-        return;
-      }
-      sfxChime();
-      updateHud();
+      serveFromTray(tray, true);
+    }
+  }
 
-      if (front.wants.length === 0) {
-        // Complete order!
-        var reward = 3;
-        S.hearts += reward;
-        servedToday++;
-        saveState();
-        spawnSparkles(p.x, p.y - 10, '#E47F7B', 12);
-        spawnFloatText(p.x, p.y - 22, '+' + reward + ' ♥', '#D45B57');
-
-        // Send customer to an exact open chair seat at an active table!
-        var guest = queue.shift();
-        var tables = getActiveTables();
-        var freeSeat = null;
-        for (var t = 0; t < tables.length && !freeSeat; t++) {
-          var sCount = getTableSeats(tables[t]);
-          for (var si = 0; si < sCount; si++) {
-            var taken = false;
-            for (var s = 0; s < seated.length; s++) {
-              if (seated[s].tableId === tables[t].id && seated[s].seatIdx === si) taken = true;
-            }
-            if (!taken) { freeSeat = { tbl: tables[t], seatIdx: si }; break; }
-          }
-        }
-        if (freeSeat) {
-          var isDuo = getTableSeats(freeSeat.tbl) >= 2;
-          // Seat 0 = right chair (facing left); Seat 1 = left chair (facing right)
-          var seatOffGx = isDuo ? (freeSeat.seatIdx === 0 ? 0.34 : -0.34) : 0.34;
-          var seatOffGy = isDuo ? (freeSeat.seatIdx === 0 ? -0.34 : 0.34) : -0.34;
-          seated.push({
-            gx: guest.gx, gy: guest.gy,
-            tx: freeSeat.tbl.gx + seatOffGx,
-            ty: freeSeat.tbl.gy + seatOffGy,
-            tableId: freeSeat.tbl.id,
-            tableGx: freeSeat.tbl.gx,
-            tableGy: freeSeat.tbl.gy,
-            seatIdx: freeSeat.seatIdx,
-            isDuo: isDuo,
-            sitting: false,
-            walkPhase: 0,
-            facingRight: (freeSeat.seatIdx === 1),
-            pal: guest.pal,
-            ordered: guest.ordered || [],
-            stay: 9.0,
-            tipped: false
-          });
-        }
-        updateHud();
-
-        if (servedToday >= dayQuota) {
-          setTimeout(function() {
-            if (phase === 'day') enterNightMode();
-          }, 1100);
-        }
-      } else {
-        spawnSparkles(p.x, p.y - 8, '#FFE08A', 7);
+  function serveFromTray(trayArr, isPlayer) {
+    if (queue.length === 0) return false;
+    var p = iso(STATIONS[4].gx, STATIONS[4].gy, 28);
+    var front = queue[0];
+    var servedAny = false;
+    for (var w = front.wants.length - 1; w >= 0; w--) {
+      var idxInTray = trayArr.indexOf(front.wants[w]);
+      if (idxInTray >= 0) {
+        trayArr.splice(idxInTray, 1);
+        front.wants.splice(w, 1);
+        servedAny = true;
       }
     }
+    if (!servedAny) {
+      if (isPlayer) showToast('Need ' + front.wants.join(' + ') + '!');
+      return false;
+    }
+    sfxChime();
+    updateHud();
+
+    if (front.wants.length === 0) {
+      // Complete order!
+      var reward = 3;
+      S.hearts += reward;
+      servedToday++;
+      saveState();
+      spawnSparkles(p.x, p.y - 10, '#E47F7B', 12);
+      spawnFloatText(p.x, p.y - 22, '+' + reward + ' ♥', '#D45B57');
+
+      // Send customer to an exact open chair seat at an active table!
+      var guest = queue.shift();
+      var tables = getActiveTables();
+      var freeSeat = null;
+      for (var t = 0; t < tables.length && !freeSeat; t++) {
+        var sCount = getTableSeats(tables[t]);
+        for (var si = 0; si < sCount; si++) {
+          var taken = false;
+          for (var s = 0; s < seated.length; s++) {
+            if (seated[s].tableId === tables[t].id && seated[s].seatIdx === si) taken = true;
+          }
+          if (!taken) { freeSeat = { tbl: tables[t], seatIdx: si }; break; }
+        }
+      }
+      if (freeSeat) {
+        var isDuo = getTableSeats(freeSeat.tbl) >= 2;
+        var seatOffGx = isDuo ? (freeSeat.seatIdx === 0 ? 0.34 : -0.34) : 0.34;
+        var seatOffGy = isDuo ? (freeSeat.seatIdx === 0 ? -0.34 : 0.34) : -0.34;
+        seated.push({
+          gx: guest.gx, gy: guest.gy,
+          tx: freeSeat.tbl.gx + seatOffGx,
+          ty: freeSeat.tbl.gy + seatOffGy,
+          tableId: freeSeat.tbl.id,
+          tableGx: freeSeat.tbl.gx,
+          tableGy: freeSeat.tbl.gy,
+          seatIdx: freeSeat.seatIdx,
+          isDuo: isDuo,
+          sitting: false,
+          walkPhase: 0,
+          facingRight: (freeSeat.seatIdx === 1),
+          pal: guest.pal,
+          ordered: guest.ordered || [],
+          stay: 9.0,
+          tipped: false
+        });
+      }
+      updateHud();
+
+      if (servedToday >= dayQuota) {
+        setTimeout(function() {
+          if (phase === 'day') enterNightMode();
+        }, 1100);
+      }
+    } else {
+      spawnSparkles(p.x, p.y - 8, '#FFE08A', 7);
+    }
+    return true;
   }
 
   // ==========================================================
@@ -1129,9 +1196,13 @@
       }
     }
 
-    // Shiba
+    // Rocky & Boyfriend
     if (shiba.happy > 0) shiba.happy = Math.max(0, shiba.happy - dt);
     shiba.zTimer += dt;
+    if (boyfriend.talkTimer > 0) boyfriend.talkTimer = Math.max(0, boyfriend.talkTimer - dt);
+
+    // Hired staff AI (Hana & Leo)
+    if (helpers.length > 0) updateHelpers(dt);
 
     // Customer spawning (strictly capped to total chairs!) & queue stepping
     if (phase === 'day') {
@@ -1228,6 +1299,134 @@
       pt.y += pt.vy * dt;
       pt.life -= dt;
       if (pt.life <= 0) particles.splice(k, 1);
+    }
+  }
+
+  function updateHelpers(dt) {
+    var hSpeed = (S.ownedUpgrades.indexOf('staff_speed') >= 0 ? 2.55 : 1.9) * (phase === 'day' ? 1.0 : 0.7);
+    var findSt = function(id) {
+      for (var i = 0; i < STATIONS.length; i++) if (STATIONS[i].id === id) return STATIONS[i];
+      return null;
+    };
+    var itemClaimedByOther = function(self, itemId) {
+      if (tray.indexOf(itemId) >= 0) return true;
+      for (var k = 0; k < helpers.length; k++) {
+        if (helpers[k] === self) continue;
+        if (helpers[k].tray.indexOf(itemId) >= 0 || helpers[k].targetStation === itemId) return true;
+      }
+      return false;
+    };
+
+    for (var i = 0; i < helpers.length; i++) {
+      var h = helpers[i];
+      h.cooldown = Math.max(0, h.cooldown - dt);
+
+      // Walk smoothly toward current target
+      var dx = h.tx - h.gx, dy = h.ty - h.gy;
+      var dist = Math.hypot(dx, dy);
+      if (dist > 0.06) {
+        var step = Math.min(dist, hSpeed * dt);
+        h.gx += (dx / dist) * step;
+        h.gy += (dy / dist) * step;
+        h.moving = true;
+        h.walkPhase += dt * (S.ownedUpgrades.indexOf('staff_speed') >= 0 ? 12 : 9);
+        if (dx - dy < -0.04) h.facing = -1;
+        else if (dx - dy > 0.04) h.facing = 1;
+        continue;
+      }
+      h.moving = false;
+
+      if (phase !== 'day') {
+        h.tray = [];
+        h.targetStation = null;
+        h.tx = h.idleX; h.ty = h.idleY;
+        continue;
+      }
+
+      if (h.cooldown > 0) continue;
+
+      // 1. If carrying something the front customer wants, deliver it to the counter!
+      if (queue.length > 0 && h.tray.length > 0) {
+        var front = queue[0];
+        var matchesFront = false;
+        for (var wi = 0; wi < front.wants.length; wi++) {
+          if (h.tray.indexOf(front.wants[wi]) >= 0) matchesFront = true;
+        }
+        if (matchesFront) {
+          if (Math.hypot(h.gx - h.serveX, h.gy - h.serveY) < 0.16) {
+            serveFromTray(h.tray, false);
+            h.cooldown = 0.65;
+          } else {
+            h.targetStation = 'counter';
+            h.tx = h.serveX; h.ty = h.serveY;
+          }
+          continue;
+        } else {
+          // Drop stale item gracefully if player already served it
+          h.tray = [];
+        }
+      }
+
+      // 2. Arrived at a station target? Interact!
+      if (h.targetStation && h.targetStation !== 'counter') {
+        var tst = findSt(h.targetStation);
+        if (tst && Math.hypot(h.gx - tst.standX, h.gy - tst.standY) < 0.2) {
+          if (tst.id === 'coffee' || tst.id === 'matcha') {
+            if (tst.ready) {
+              h.tray.push(tst.id);
+              tst.ready = false; tst.progress = 0;
+              sfxPop();
+              var tp = iso(tst.gx, tst.gy, 34);
+              spawnSparkles(tp.x, tp.y, '#FFF2C6', 5);
+              h.targetStation = 'counter';
+              h.tx = h.serveX; h.ty = h.serveY;
+              h.cooldown = 0.35;
+              continue;
+            } else if (!tst.brewing) {
+              tst.brewing = true; tst.progress = 0;
+              sfxPop();
+              h.cooldown = 0.5;
+              continue;
+            } else {
+              // Wait gently while it brews
+              h.cooldown = 0.25;
+              continue;
+            }
+          } else if (tst.id === 'pastry' || tst.id === 'book') {
+            h.tray.push(tst.id);
+            sfxPop();
+            var tp2 = iso(tst.gx, tst.gy, 34);
+            spawnSparkles(tp2.x, tp2.y, '#FFE2A8', 5);
+            h.targetStation = 'counter';
+            h.tx = h.serveX; h.ty = h.serveY;
+            h.cooldown = 0.35;
+            continue;
+          }
+        }
+      }
+
+      // 3. Pick next useful task from the waiting front customer
+      h.targetStation = null;
+      if (queue.length > 0 && h.tray.length === 0) {
+        var wants = queue[0].wants;
+        var chosen = null;
+        for (var fi = 0; fi < h.focus.length && !chosen; fi++) {
+          var cand = h.focus[fi];
+          if (wants.indexOf(cand) >= 0 && !itemClaimedByOther(h, cand)) chosen = cand;
+        }
+        if (chosen) {
+          var cst = findSt(chosen);
+          if (cst) {
+            h.targetStation = chosen;
+            h.tx = cst.standX; h.ty = cst.standY;
+            continue;
+          }
+        }
+      }
+
+      // 4. Otherwise idle cozy behind the café bar
+      h.tx = h.idleX; h.ty = h.idleY;
+      h.cooldown = 0.4;
     }
   }
 
@@ -1654,19 +1853,90 @@
       }
       bubbleZ = 108 * s;
     } else if (st.id === 'counter') {
-      drawShadow(p.x, p.y + TILE_H * 0.12, TILE_W * 0.84, TILE_H * 0.52, 0.20);
-      if (!drawSpriteAt('station_counter', p.x, p.y + TILE_H * 0.40, TILE_W * 1.92, { anchorY: 0.88 })) {
+      drawShadow(p.x, p.y + TILE_H * 0.14, TILE_W * 0.88, TILE_H * 0.54, 0.22);
+      // Flip horizontally so the long front faces bottom-left directly toward the doorway & customer queue!
+      if (!drawSpriteAt('station_counter', p.x, p.y + TILE_H * 0.40, TILE_W * 1.98, { flipX: true, anchorY: 0.88 })) {
         drawIsoBox(st.gx - 0.8, st.gy - 0.38, 1.65, 0.72, 26, '#E9C18E', '#C48A55', '#A97040');
       }
+
+      // Authentic café bar props layered onto the counter (cream-marble vibe, NOT living room!)
+      ctx.save();
+      ctx.strokeStyle = LINE;
+      ctx.lineWidth = Math.max(1.2, 1.6 * s);
+      ctx.lineJoin = 'round';
+
+      // 1. Dark-sage café menu plaque mounted on the open front-right paneled wood face
+      var plL = p.x - 0.04 * TILE_W, plR = p.x + 0.36 * TILE_W;
+      var plTopL = p.y - 0.36 * TILE_H, plTopR = p.y + 0.02 * TILE_H;
+      var plH = 0.62 * TILE_H;
+      ctx.fillStyle = '#4E6652';
+      ctx.beginPath();
+      ctx.moveTo(plL, plTopL); ctx.lineTo(plR, plTopR);
+      ctx.lineTo(plR, plTopR + plH); ctx.lineTo(plL, plTopL + plH);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Chalk doodle lines (menu bars) on plaque
+      ctx.strokeStyle = 'rgba(255, 248, 228, 0.85)'; ctx.lineWidth = Math.max(1.0, 1.3 * s);
+      ctx.beginPath();
+      ctx.moveTo(plL + 5 * s, plTopL + 6 * s); ctx.lineTo(plR - 6 * s, plTopR + 6 * s);
+      ctx.moveTo(plL + 5 * s, plTopL + 11 * s); ctx.lineTo(plR - 10 * s, plTopR + 11 * s);
+      ctx.stroke();
+
+      ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.2, 1.6 * s);
+
+      // 2. Curved Glass Pastry Display Case on the upper-left end of the café bar
+      var pcx = p.x - 0.34 * TILE_W, pcy = p.y - 1.62 * TILE_H;
+      ctx.fillStyle = '#D5A26E';
+      drawRoundRect(ctx, pcx - 16 * s, pcy - 2 * s, 32 * s, 7 * s, 2.5 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FFF4E2';
+      drawRoundRect(ctx, pcx - 11 * s, pcy - 9 * s, 10 * s, 7 * s, 2 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#E47F7B';
+      ctx.beginPath(); ctx.arc(pcx - 6 * s, pcy - 10 * s, 2.3 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#E6A254';
+      ctx.beginPath(); ctx.ellipse(pcx + 6 * s, pcy - 5.5 * s, 5.5 * s, 3.2 * s, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(244, 250, 252, 0.36)';
+      ctx.beginPath();
+      ctx.moveTo(pcx - 15 * s, pcy - 2 * s);
+      ctx.lineTo(pcx - 13 * s, pcy - 16 * s);
+      ctx.quadraticCurveTo(pcx, pcy - 21 * s, pcx + 13 * s, pcy - 15 * s);
+      ctx.lineTo(pcx + 15 * s, pcy - 2 * s);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)'; ctx.lineWidth = Math.max(1.0, 1.4 * s);
+      ctx.beginPath(); ctx.moveTo(pcx - 9 * s, pcy - 12 * s); ctx.lineTo(pcx - 6 * s, pcy - 6 * s); ctx.stroke();
+
+      // 3. Compact Cream POS Tablet Cash Register cleanly on the flat countertop
+      ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.2, 1.5 * s);
+      var rgx = p.x + 0.28 * TILE_W, rgy = p.y - 1.00 * TILE_H;
+      ctx.fillStyle = '#FFF6E8';
+      drawRoundRect(ctx, rgx - 7 * s, rgy - 4 * s, 14 * s, 6 * s, 2 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#6D8591';
+      drawRoundRect(ctx, rgx - 6 * s, rgy - 15 * s, 12 * s, 11 * s, 2.2 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#D5ECF2';
+      ctx.fillRect(rgx - 4 * s, rgy - 13 * s, 8 * s, 7 * s);
+
+      // 4. Takeaway kraft paper cup stack cleanly on the countertop beside the register
+      var ckx = p.x + 0.12 * TILE_W, cky = p.y - 1.06 * TILE_H;
+      ctx.fillStyle = '#CFA276';
+      drawRoundRect(ctx, ckx - 3.5 * s, cky - 11 * s, 7 * s, 11 * s, 1.5 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FFF9EE';
+      ctx.fillRect(ckx - 4.2 * s, cky - 12.5 * s, 8.4 * s, 2.5 * s);
+      ctx.strokeRect(ckx - 4.2 * s, cky - 12.5 * s, 8.4 * s, 2.5 * s);
+
+      // 5. Tiny glass tip jar sitting neatly on the flat wood countertop
+      var tjx = p.x - 0.04 * TILE_W, tjy = p.y - 1.24 * TILE_H;
+      ctx.fillStyle = 'rgba(255, 250, 238, 0.78)';
+      drawRoundRect(ctx, tjx - 4 * s, tjy - 9 * s, 8 * s, 9 * s, 2.2 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#E47F7B';
+      ctx.beginPath(); ctx.arc(tjx, tjy - 4.5 * s, 2 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
       if (phase === 'night') {
-        // Glowing Laptop centered on the pickup countertop!
-        var lpx = p.x + TILE_W * 0.04;
-        var lpy = p.y - TILE_H * 1.12;
+        // Glowing Laptop centered on the open middle café bar countertop!
+        var lpx = p.x + TILE_W * 0.02;
+        var lpy = p.y - TILE_H * 1.15;
         var glow = 0.75 + Math.sin(clockT * 4) * 0.25;
         drawGlow(lpx, lpy - 6 * s, 38 * s, 'rgba(255, 232, 162, 0.95)', 0.75 * glow);
         ctx.save();
         ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.5, 2 * s);
-        // Laptop base
         ctx.fillStyle = '#E8DFD3';
         ctx.beginPath();
         ctx.moveTo(lpx - 14 * s, lpy + 4 * s);
@@ -1674,12 +1944,10 @@
         ctx.lineTo(lpx + 18 * s, lpy + 4 * s);
         ctx.lineTo(lpx + 2 * s, lpy - 4 * s);
         ctx.closePath(); ctx.fill(); ctx.stroke();
-        // Laptop screen lid
         ctx.fillStyle = '#F2EAE0';
         drawRoundRect(ctx, lpx - 15 * s, lpy - 18 * s, 26 * s, 17 * s, 3 * s); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#CBEAF0';
         ctx.fillRect(lpx - 12 * s, lpy - 15 * s, 20 * s, 11 * s);
-        // Pulsing "Shop!" bubble
         var bob = Math.sin(clockT * 4.5) * 3 * s;
         ctx.fillStyle = '#FFFDF8';
         drawRoundRect(ctx, lpx - 25 * s, lpy - 45 * s + bob, 50 * s, 21 * s, 10 * s); ctx.fill(); ctx.stroke();
@@ -1694,7 +1962,7 @@
       var bScaleY = (shiba.happy > 0 ? 1.04 : 1.0) + breathe * 0.028;
       var hopOff = shiba.happy > 0 ? Math.abs(Math.sin(clockT * 10)) * 5 * s : 0;
 
-      if (!drawSpriteAt('shiba_sleepy', p.x, p.y + TILE_H * 0.16 - hopOff, TILE_W * 1.14, {
+      if (!drawSpriteAt('rocky_sleepy', p.x, p.y + TILE_H * 0.16 - hopOff, TILE_W * 1.14, {
         anchorY: 0.86,
         scaleX: bScaleX,
         scaleY: bScaleY
@@ -1983,6 +2251,25 @@
       }
     });
 
+    // Boyfriend lounging on his beanbag playing video games (does not take a guest chair!)
+    drawables.push({
+      depth: boyfriend.gx + boyfriend.gy + 0.08,
+      fn: function() {
+        var bp = iso(boyfriend.gx, boyfriend.gy, 0);
+        var s = TILE_W / 60;
+        var br = Math.sin(clockT * 2.1);
+        drawShadow(bp.x, bp.y + TILE_H * 0.12, TILE_W * 0.48, TILE_H * 0.30, 0.20);
+        drawSpriteAt('boyfriend_gaming', bp.x, bp.y + TILE_H * 0.24, TILE_W * 1.18, {
+          anchorY: 0.90,
+          scaleX: 1 - br * 0.012,
+          scaleY: 1 + br * 0.018
+        });
+        // Subtle flickering handheld console screen glow
+        var gPulse = 0.22 + nightAlpha * 0.42 + Math.sin(clockT * 6.5) * 0.08;
+        drawGlow(bp.x + 12 * s, bp.y - 24 * s, 16 * s, 'rgba(182, 232, 245, 0.95)', gPulse);
+      }
+    });
+
     // Patio & Terrace Planter Boxes (unlocked with expansions)
     if (hasExp('exp_patio')) {
       [[7.82, 0.72], [7.82, 5.18]].forEach(function(pt) {
@@ -2040,6 +2327,45 @@
         });
       }
     });
+    for (var hi = 0; hi < helpers.length; hi++) {
+      (function(h) {
+        drawables.push({
+          depth: h.gx + h.gy + 0.09,
+          fn: function() {
+            var hp = iso(h.gx, h.gy, 0);
+            var s = TILE_W / 60;
+            var walkY = h.moving ? Math.abs(Math.sin(h.walkPhase)) * 4.5 * s : Math.sin(clockT * 2.1 + h.gx) * 1.1 * s;
+            var lean = h.moving ? Math.sin(h.walkPhase) * 0.05 : 0;
+            var hy = hp.y - walkY;
+            var hH = 80 * s;
+            drawShadow(hp.x, hp.y + TILE_H * 0.06, 15.5 * s, 8 * s, 0.19);
+            var flip = ((h.facing >= 0) !== h.faceRight);
+            drawSpriteAt(h.sprite, hp.x, hy + 4 * s, hH, { byHeight: true, flipX: flip, rotate: lean, anchorY: 0.96 });
+            // Staff name pill badge with color-coded apron dot
+            ctx.save();
+            ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.2, 1.5 * s);
+            ctx.font = '800 ' + Math.round(9 * s) + 'px sans-serif';
+            var nw = ctx.measureText(h.name).width + 19 * s;
+            var bx = hp.x - nw * 0.5, by = hy - hH - 12 * s;
+            ctx.fillStyle = 'rgba(255, 250, 238, 0.94)';
+            drawRoundRect(ctx, bx, by, nw, 14 * s, 7 * s);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = h.apronCol;
+            ctx.beginPath(); ctx.arc(bx + 7.5 * s, by + 7 * s, 3.2 * s, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = LINE; ctx.textAlign = 'left';
+            ctx.fillText(h.name, bx + 13.5 * s, by + 10.2 * s);
+            // Carried tray
+            if (h.tray.length > 0) {
+              var htx = hp.x + (h.facing * 20 * s), hty = hy - 28 * s;
+              ctx.fillStyle = '#C9864C';
+              ctx.beginPath(); ctx.ellipse(htx, hty, 12 * s, 6 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              drawItemIcon(h.tray[0], htx, hty - 5 * s, 8 * s);
+            }
+            ctx.restore();
+          }
+        });
+      })(helpers[hi]);
+    }
     for (var q = 0; q < queue.length; q++) {
       (function(cust, isFront) {
         drawables.push({
@@ -2090,6 +2416,25 @@
 
     drawables.sort(function(a, b) { return a.depth - b.depth; });
     for (var k = 0; k < drawables.length; k++) drawables[k].fn();
+
+    // Boyfriend speech bubble overlay (renders cleanly above order bubbles)
+    if (boyfriend.talkTimer > 0) {
+      var bbp = iso(boyfriend.gx, boyfriend.gy, 0);
+      var bs = TILE_W / 60;
+      var qTxt = boyfriend.quotes[boyfriend.quoteIdx];
+      ctx.save();
+      ctx.font = '800 ' + Math.round(11 * bs) + 'px sans-serif';
+      var bTw = ctx.measureText(qTxt).width + 16 * bs;
+      var bBh = 23 * bs;
+      var bBx = Math.max(8, Math.min(W - bTw - 8, bbp.x - bTw * 0.5));
+      var bBy = bbp.y - 94 * bs;
+      ctx.globalAlpha = Math.min(1, boyfriend.talkTimer * 2);
+      ctx.fillStyle = '#FFFDF8'; ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.4, 1.9 * bs);
+      drawRoundRect(ctx, bBx, bBy, bTw, bBh, 10 * bs); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = LINE; ctx.textAlign = 'center';
+      ctx.fillText(qTxt, bBx + bTw * 0.5, bBy + bBh * 0.67);
+      ctx.restore();
+    }
 
     // Floating sunlit dust motes
     for (var m = 0; m < dustMotes.length; m++) {
@@ -2159,6 +2504,16 @@
         showToast('Opened your Mystery Parcel! +12 Hearts');
         return;
       }
+    }
+
+    // Check Boyfriend gaming tap (cute quote, doesn't interrupt barista!)
+    var bfp = iso(boyfriend.gx, boyfriend.gy, 22);
+    if (Math.hypot(sx - bfp.x, sy - bfp.y) < Math.max(38, TILE_W * 0.65)) {
+      boyfriend.quoteIdx = (boyfriend.quoteIdx + 1) % boyfriend.quotes.length;
+      boyfriend.talkTimer = 2.6;
+      sfxPop();
+      spawnSparkles(bfp.x + 8, bfp.y - 18, '#BCE0E8', 6);
+      return;
     }
 
     // Check Stations (screen-space hit test scaled for generous thumb tapping)
@@ -2397,7 +2752,7 @@
 
         var iconKey = currentShopTab === 'tables' ? 'chair'
           : (currentShopTab === 'expand' ? 'expand'
-          : (currentShopTab === 'decor' ? 'matcha' : 'pastry'));
+          : (currentShopTab === 'decor' ? 'matcha' : (it.id.indexOf('staff_') === 0 ? 'chair' : 'pastry')));
 
         var card = document.createElement('div');
         card.className = 'shop-card';
@@ -2433,7 +2788,7 @@
             } else if (currentShopTab === 'decor') {
               if (it.id === 'scarf') {
                 S.shibaScarf = true;
-                showToast('Your Shiba loves the new scarf!');
+                showToast('Rocky loves the new scarf!');
               } else {
                 S.crate.push(it.id);
                 showToast('Sent to your Moving Crate! Tap Decorate');
@@ -2444,7 +2799,10 @@
                 showToast('Mystery Parcel will arrive tomorrow morning!');
               } else {
                 S.ownedUpgrades.push(it.id);
-                showToast('Upgrade installed!');
+                if (it.id === 'staff_hana') { syncHelpers(); showToast('Barista Hana joined your team! ♥'); }
+                else if (it.id === 'staff_leo') { syncHelpers(); showToast('Server Leo joined your team! ♥'); }
+                else if (it.id === 'staff_speed') { showToast('Hired staff trained (+35% faster)!'); }
+                else { showToast('Upgrade installed!'); }
               }
             }
             saveState(); sfxBuy(); updateHud(); renderShopTab();
