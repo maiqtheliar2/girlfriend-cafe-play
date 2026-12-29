@@ -286,6 +286,32 @@
   .scrap-date { font-size: 11px; font-weight: 800; color: var(--amber); text-transform: uppercase; }
   .scrap-title { font-size: 14px; font-weight: 800; margin: 2px 0 4px; }
   .scrap-note { font-size: 12.5px; line-height: 1.4; color: var(--plum-soft); }
+  .scrap-summary {
+    background: #F6ECD6; border: 2px solid var(--line); border-radius: 14px;
+    padding: 8px 10px; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 11px; font-weight: 800; color: var(--line);
+  }
+  .scrap-stamps {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px;
+  }
+  .stamp-chip {
+    background: #FFFDF8; border: 1.8px solid var(--line); border-radius: 11px;
+    padding: 5px 4px; text-align: center; font-size: 9.5px; font-weight: 800;
+    color: var(--line);
+  }
+  .stamp-chip.locked { background: #F1E5D3; opacity: 0.55; border-style: dashed; }
+  .hud-mini-btn {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: rgba(255, 248, 236, 0.95);
+    border: 2px solid var(--line);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0; font-size: 14px; line-height: 1;
+    color: var(--line); box-shadow: 0 3px 0 rgba(89, 52, 54, 0.18);
+    flex-shrink: 0;
+  }
+  .hud-mini-btn:active { transform: translateY(2px); }
+  .hud-mini-btn.active { background: #FFE2A8; }
 
   /* Office / Franchise HQ Modal */
   .hq-banner {
@@ -392,7 +418,11 @@
   </div>
 
   <div class="hud-group hud-tray">
+    <button class="hud-mini-btn" id="btnWeather" title="Weather: Golden Sun / Gentle Rain / Blossom Breeze">☀</button>
     <div class="tray-pill" id="trayPill"></div>
+    <button class="hud-mini-btn" id="btnAmbience" title="Toggle Cozy Lo-Fi &amp; Rain Ambience">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    </button>
   </div>
 
   <div class="hud-group">
@@ -578,6 +608,48 @@
       title: 'Sister Café Ribbon Cut',
       unlockText: 'Open your first franchise',
       note: 'One tiny café became a whole cozy neighborhood story. Collect passive hearts anytime from Office HQ!'
+    },
+    {
+      id: 'rainy_shift',
+      title: 'Rain on the Windowpanes',
+      unlockText: 'Serve a guest in gentle rain',
+      note: 'Warm mugs hit different when soft rain taps outside. (Date-night voucher: pick any rainy-day movie & hot cocoa!)'
+    },
+    {
+      id: 'conservatory_open',
+      title: 'Sunlit Conservatory Hall',
+      unlockText: 'Build Grand Corner Conservatory',
+      note: 'From two cozy starter tables to a glowing sage-and-cream corner sunroom filled with laughter.'
+    },
+    {
+      id: 'streak_five',
+      title: 'In the Flow!',
+      unlockText: 'Reach a 5-order cozy streak',
+      note: 'You, Hana, Leo, and Rocky make the dream café team! Zero stress, all warm smiles.'
+    },
+    {
+      id: 'stamp_park',
+      title: 'Polaroid: Willow Park Kiosk',
+      unlockText: 'Open Willow Park Kiosk',
+      note: 'First postcard from the park! Matcha picnics under the willows and friendly ducks.'
+    },
+    {
+      id: 'stamp_station',
+      title: 'Polaroid: Morning Platform Bar',
+      unlockText: 'Open Morning Platform Bar',
+      note: 'Fresh espresso steam drifting onto the morning train platform. Commuters love it here!'
+    },
+    {
+      id: 'stamp_book',
+      title: 'Polaroid: Lantern Bookshop Café',
+      unlockText: 'Open Lantern Bookshop Café',
+      note: 'Quiet pages turning beneath warm amber lanterns late into the evening.'
+    },
+    {
+      id: 'stamp_seaside',
+      title: 'Polaroid: Harbor Sunset Bakery',
+      unlockText: 'Open Harbor Sunset Bakery',
+      note: 'Salt air, golden waves, and buttery honey croissants cooling on the pier windowsill.'
     }
   ];
 
@@ -667,6 +739,9 @@
     hearts: 12,
     lightsOn: true,
     soundOn: true,
+    ambienceOn: false,
+    weatherPref: 'auto',
+    totalServed: 0,
     ownedTables: [],
     ownedExpansions: [],
     ownedUpgrades: [],
@@ -773,6 +848,91 @@
     playTone(523, 0.12, 'triangle', 0.08);
     setTimeout(function() { playTone(659, 0.12, 'triangle', 0.08); }, 70);
     setTimeout(function() { playTone(784, 0.2, 'triangle', 0.09); }, 140);
+  }
+
+  // Procedural Cozy Lo-Fi Ambience (soft rain/vinyl bed + gentle Rhodes chords — zero external files!)
+  var ambGain = null, ambNoiseFilter = null, ambNoiseGain = null, ambChordTimer = null, ambChordIdx = 0;
+  var LOFI_CHORDS = [
+    [174.61, 220.00, 261.63, 329.63], // Fmaj7
+    [164.81, 196.00, 246.94, 293.66], // Em7
+    [146.83, 174.61, 220.00, 261.63], // Dm7
+    [130.81, 164.81, 196.00, 246.94]  // Cmaj7
+  ];
+  function ensureAmbienceNodes() {
+    var ac = getAudio();
+    if (!ac) return null;
+    if (!ambGain) {
+      ambGain = ac.createGain();
+      ambGain.gain.value = 0;
+      ambGain.connect(ac.destination);
+      // Soft pink-ish noise buffer for gentle rain patter / warm café vinyl crackle
+      var bufLen = ac.sampleRate * 2;
+      var buf = ac.createBuffer(1, bufLen, ac.sampleRate);
+      var data = buf.getChannelData(0);
+      var lastOut = 0;
+      for (var i = 0; i < bufLen; i++) {
+        var white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.04 * white) / 1.04;
+        lastOut = data[i];
+      }
+      var src = ac.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      ambNoiseFilter = ac.createBiquadFilter();
+      ambNoiseFilter.type = 'bandpass';
+      ambNoiseFilter.frequency.value = 720;
+      ambNoiseFilter.Q.value = 0.7;
+      ambNoiseGain = ac.createGain();
+      ambNoiseGain.gain.value = 0.05;
+      src.connect(ambNoiseFilter);
+      ambNoiseFilter.connect(ambNoiseGain);
+      ambNoiseGain.connect(ambGain);
+      src.start();
+    }
+    return ac;
+  }
+  function playLofiChord() {
+    if (!S.ambienceOn || !S.soundOn || !ambGain) return;
+    var ac = getAudio();
+    if (!ac) return;
+    try {
+      var notes = LOFI_CHORDS[ambChordIdx % LOFI_CHORDS.length];
+      ambChordIdx++;
+      var now = ac.currentTime;
+      for (var i = 0; i < notes.length; i++) {
+        var osc = ac.createOscillator();
+        var flt = ac.createBiquadFilter();
+        var ng = ac.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(notes[i], now);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(680, now);
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.linearRampToValueAtTime(0.018, now + 0.45);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 4.1);
+        osc.connect(flt); flt.connect(ng); ng.connect(ambGain);
+        osc.start(now); osc.stop(now + 4.2);
+      }
+    } catch (e) {}
+  }
+  function syncAmbience() {
+    if (S.ambienceOn && S.soundOn) {
+      var ac = ensureAmbienceNodes();
+      if (!ac) return;
+      var isRain = (currentWeather === 'rain');
+      ambNoiseFilter.frequency.setTargetAtTime(isRain ? 1150 : 620, ac.currentTime, 0.3);
+      ambNoiseGain.gain.setTargetAtTime(isRain ? 0.14 : 0.025, ac.currentTime, 0.3);
+      ambGain.gain.setTargetAtTime(0.9, ac.currentTime, 0.2);
+      if (!ambChordTimer) {
+        playLofiChord();
+        ambChordTimer = setInterval(playLofiChord, 4400);
+      }
+    } else {
+      if (ambGain && audioCtx) {
+        try { ambGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.12); } catch (e) {}
+      }
+      if (ambChordTimer) { clearInterval(ambChordTimer); ambChordTimer = null; }
+    }
   }
 
   // ==========================================================
@@ -949,8 +1109,19 @@
   function getQueueTarget(qIdx) {
     if (qIdx === 0) return { gx: 2.15, gy: 4.18 };
     if (qIdx === 1) return { gx: 2.15, gy: 4.86 };
-    if (qIdx === 2) return { gx: 1.88, gy: 5.44 };
-    return { gx: Math.max(0.95, 1.38 - (qIdx - 3) * 0.42), gy: 5.56 };
+    if (qIdx === 2) return { gx: 2.02, gy: 5.46 };
+    // Overflow guests wait neatly outside along the open doorway sidewalk (never crowd Boyfriend or clip off-screen!)
+    if (hasExp('exp_wing')) {
+      if (qIdx === 3) return { gx: 2.25, gy: 6.66 };
+      if (qIdx === 4) return { gx: 2.28, gy: 7.28 };
+      if (qIdx === 5) return { gx: 2.48, gy: 7.92 };
+      if (qIdx === 6) return { gx: 2.98, gy: 8.56 };
+      return { gx: Math.min(5.20, 2.98 + (qIdx - 6) * 0.62), gy: 8.66 };
+    }
+    if (qIdx === 3) return { gx: 2.25, gy: 6.62 };
+    if (qIdx === 4) return { gx: 2.90, gy: 6.86 };
+    if (qIdx === 5) return { gx: 3.52, gy: 6.92 };
+    return { gx: Math.min(5.60, 3.52 + (qIdx - 5) * 0.60), gy: 6.96 };
   }
 
   // Base tables + purchased extra tables (seats upgrade via Extra Chair Set expansion)
@@ -1008,7 +1179,38 @@
     zoomTrailTimer: 0,
     hop: 0
   };
-  var ITEM_LABELS = { coffee: 'Coffee', matcha: 'Matcha', pastry: 'Pastry', book: 'Book' };
+  var ITEM_LABELS = { coffee: 'Oat Latte', matcha: 'Whisked Matcha', pastry: 'Honey Croissant', book: 'Cozy Novel' };
+  var serveStreak = 0;
+  var WEATHER_CYCLE = ['sunny', 'blossom', 'rain'];
+  var currentWeather = 'sunny';
+  function syncWeatherForDay() {
+    if (S.weatherPref && S.weatherPref !== 'auto') {
+      currentWeather = S.weatherPref;
+    } else {
+      currentWeather = WEATHER_CYCLE[(S.day - 1) % WEATHER_CYCLE.length];
+    }
+    if (typeof syncAmbience === 'function' && S.ambienceOn) syncAmbience();
+  }
+  syncWeatherForDay();
+  var rainDrops = [];
+  for (var rd = 0; rd < 34; rd++) {
+    rainDrops.push({ x: Math.random(), y: Math.random(), len: 10 + Math.random() * 10, spd: 1.1 + Math.random() * 0.45 });
+  }
+  var rainRipples = [];
+  for (var rr = 0; rr < 5; rr++) {
+    rainRipples.push({ gx: 1.2 + Math.random() * 5.2, gy: 8.2 + Math.random() * 2.4, t: Math.random() * 1.4 });
+  }
+  var petals = [];
+  var petalCols = ['#F6C2C4', '#F9DCE0', '#EFA89E', '#F4CA74'];
+  for (var pe = 0; pe < 18; pe++) {
+    petals.push({
+      x: Math.random(), y: Math.random(),
+      r: 2.5 + Math.random() * 2.2,
+      spd: 0.08 + Math.random() * 0.06,
+      ph: Math.random() * 6.28,
+      col: petalCols[pe % petalCols.length]
+    });
+  }
   var dailySpecial = 'coffee';
   function pickDailySpecial() {
     var pool = ['coffee', 'matcha', 'pastry', 'book'];
@@ -1322,6 +1524,8 @@
   function startNewDay() {
     recalcQuota();
     pickDailySpecial();
+    syncWeatherForDay();
+    serveStreak = 0;
     var hqEarned = processFranchiseShift();
     barista.actionQueue = [];
     phase = 'day';
@@ -1540,6 +1744,14 @@
         reward += 1;
         tags.push('Pair!');
       }
+      serveStreak++;
+      S.totalServed = (S.totalServed || 0) + 1;
+      if (serveStreak > 0 && serveStreak % 5 === 0) {
+        reward += 1;
+        tags.push('Streak ×' + serveStreak);
+        unlockNote('streak_five');
+      }
+      if (currentWeather === 'rain') unlockNote('rainy_shift');
       S.hearts += reward;
       servedToday++;
       saveState();
@@ -1706,10 +1918,15 @@
       var c = queue[q];
       if (!c.stage) c.stage = 'inside';
       var qt;
+      if (c.stage === 'wait' && q < 3) {
+        c.stage = 'door';
+      }
       if (c.stage === 'side') {
         qt = { gx: laneX, gy: laneY };
       } else if (c.stage === 'front') {
         qt = { gx: ENTRANCE.gx, gy: laneY };
+      } else if (c.stage === 'wait') {
+        qt = getQueueTarget(q);
       } else if (c.stage === 'door') {
         qt = { gx: ENTRANCE.gx, gy: 5.88 };
       } else {
@@ -1719,7 +1936,7 @@
       c.ty = qt.gy;
       var qdx = c.tx - c.gx, qdy = c.ty - c.gy;
       var qd = Math.hypot(qdx, qdy);
-      var qSpd = (c.stage === 'side' || c.stage === 'front') ? 1.85 : 2.35;
+      var qSpd = (c.stage === 'side' || c.stage === 'front' || c.stage === 'wait') ? 1.85 : 2.35;
       if (qd > 0.05) {
         var qs = Math.min(qd, qSpd * dt);
         c.gx += (qdx / qd) * qs;
@@ -1730,7 +1947,7 @@
       } else {
         c.moving = false;
         if (c.stage === 'side') c.stage = 'front';
-        else if (c.stage === 'front') c.stage = 'door';
+        else if (c.stage === 'front') c.stage = (q >= 3) ? 'wait' : 'door';
         else if (c.stage === 'door') c.stage = 'inside';
         else c.facingRight = true;
       }
@@ -1739,7 +1956,7 @@
     }
 
     // Seated guests (walk to chair -> sit down & eat -> leave through doorway -> stroll down street)
-    var tipAmt = S.ownedUpgrades.indexOf('tip_jar') >= 0 ? 2 : 1;
+    var tipAmt = (S.ownedUpgrades.indexOf('tip_jar') >= 0 ? 2 : 1) + (currentWeather === 'rain' ? 1 : 0);
     for (var s = seated.length - 1; s >= 0; s--) {
       var g = seated[s];
       if (!g.sitting) {
@@ -1766,7 +1983,7 @@
           saveState();
           updateHud();
           var gp = iso(g.gx, g.gy, 38);
-          spawnFloatText(gp.x, gp.y, '+' + tipAmt + ' ♥ tip', '#D97B48');
+          spawnFloatText(gp.x, gp.y, '+' + tipAmt + ' ♥' + (currentWeather === 'rain' ? ' Rain tip' : ' tip'), '#D97B48');
         }
         if (g.stay <= 0) {
           leaving.push({
@@ -3864,16 +4081,71 @@
       ctx.restore();
     }
 
-    // Floating sunlit dust motes
-    for (var m = 0; m < dustMotes.length; m++) {
-      var dm = dustMotes[m];
-      var dx = dm.x * W + Math.sin(clockT * dm.s + dm.p) * 14;
-      var dy = ((dm.y * H - clockT * 8 * dm.s) % H + H) % H;
-      var moteA = 0.52 - nightAlpha * 0.24;
-      ctx.fillStyle = nightAlpha > 0.5
-        ? 'rgba(255, 226, 150, ' + moteA.toFixed(2) + ')'
-        : 'rgba(255, 250, 220, ' + moteA.toFixed(2) + ')';
-      ctx.beginPath(); ctx.arc(dx, dy, dm.r, 0, Math.PI * 2); ctx.fill();
+    // Weather & Ambient Season Layer (Sunny Golden Beams / Gentle Rain + Ripples / Blossom Petals!)
+    if (currentWeather === 'sunny') {
+      if (nightAlpha < 0.7) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 240, 190, ' + (0.065 * (1 - nightAlpha)).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.moveTo(bgX + bgW * 0.08, bgY + bgH * 0.28);
+        ctx.lineTo(bgX + bgW * 0.34, bgY + bgH * 0.24);
+        ctx.lineTo(bgX + bgW * 0.62, bgY + bgH * 0.64);
+        ctx.lineTo(bgX + bgW * 0.22, bgY + bgH * 0.66);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      for (var m = 0; m < dustMotes.length; m++) {
+        var dm = dustMotes[m];
+        var dx = dm.x * W + Math.sin(clockT * dm.s + dm.p) * 14;
+        var dy = ((dm.y * H - clockT * 8 * dm.s) % H + H) % H;
+        var moteA = 0.52 - nightAlpha * 0.24;
+        ctx.fillStyle = nightAlpha > 0.5
+          ? 'rgba(255, 226, 150, ' + moteA.toFixed(2) + ')'
+          : 'rgba(255, 250, 220, ' + moteA.toFixed(2) + ')';
+        ctx.beginPath(); ctx.arc(dx, dy, dm.r, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (currentWeather === 'rain') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(64, 86, 114, 0.09)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = nightAlpha > 0.5 ? 'rgba(195, 222, 245, 0.38)' : 'rgba(130, 165, 195, 0.42)';
+      ctx.lineWidth = 1.25;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (var rdi = 0; rdi < rainDrops.length; rdi++) {
+        var rdr = rainDrops[rdi];
+        var rx = ((rdr.x * W - clockT * 95 * rdr.spd) % W + W) % W;
+        var ry = ((rdr.y * H + clockT * 380 * rdr.spd) % H + H) % H;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 4, ry + rdr.len);
+      }
+      ctx.stroke();
+      // Gentle cobblestone puddle ripples
+      var swR = getSidewalkBounds();
+      for (var rri = 0; rri < rainRipples.length; rri++) {
+        var rip = rainRipples[rri];
+        var rt = (clockT + rip.t) % 1.4;
+        var ra = Math.max(0, 1 - rt / 1.4) * 0.38;
+        var rpPt = streetIso(rip.gx + 1.5, swR.maxY + 1.1 + (rri % 2) * 0.8);
+        ctx.strokeStyle = 'rgba(235, 246, 255, ' + ra.toFixed(2) + ')';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.ellipse(rpPt.x, rpPt.y, 4 + rt * 12, 2 + rt * 5, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (currentWeather === 'blossom') {
+      ctx.save();
+      for (var pei = 0; pei < petals.length; pei++) {
+        var pet = petals[pei];
+        var px = ((pet.x * W + clockT * 28 * pet.spd * 10 + Math.sin(clockT * 1.4 + pet.ph) * 16) % W + W) % W;
+        var py = ((pet.y * H + clockT * 52 * pet.spd * 10) % H + H) % H;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(clockT * 1.6 + pet.ph);
+        ctx.fillStyle = pet.col;
+        ctx.beginPath(); ctx.ellipse(0, 0, pet.r * 1.35, pet.r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     // Particles & Floating Texts
@@ -4172,6 +4444,10 @@
     var hqDot = document.getElementById('hqDot');
     if (hqDot) hqDot.className = 'notif-dot' + ((S.hq && S.hq.vault > 0) ? ' show' : '');
     document.getElementById('btnLights').className = 'icon-btn' + (S.lightsOn ? ' active' : '');
+    var btnW = document.getElementById('btnWeather');
+    if (btnW) btnW.textContent = currentWeather === 'rain' ? '🌧' : (currentWeather === 'blossom' ? '🌸' : '☀');
+    var btnA = document.getElementById('btnAmbience');
+    if (btnA) btnA.className = 'hud-mini-btn' + (S.ambienceOn && S.soundOn ? ' active' : '');
 
     var trayEl = document.getElementById('trayPill');
     trayEl.innerHTML = '';
@@ -4296,7 +4572,7 @@
               if (it.id === 'chairs_base') showToast('Starter tables now seat 2! (+2 chairs)');
               else if (it.id === 'exp_patio') showToast('Garden Patio unlocked! Check Tables tab');
               else if (it.id === 'exp_wing') showToast('Reading Terrace Wing built! Check Tables tab');
-              else if (it.id === 'exp_conservatory') showToast('Grand Conservatory built! Check Tables tab');
+              else if (it.id === 'exp_conservatory') { unlockNote('conservatory_open'); showToast('Grand Conservatory built! Check Tables tab'); }
               else if (it.id === 'exp_office') {
                 unlockNote('office_open');
                 showToast("Manager's Office built! Tap Office HQ to franchise!");
@@ -4335,6 +4611,30 @@
     saveState(); updateHud();
     var list = document.getElementById('scrapList');
     list.innerHTML = '';
+    var sum = document.createElement('div');
+    sum.className = 'scrap-summary';
+    sum.innerHTML = '<span>Memories: ' + S.unlockedNotes.length + '/' + SCRAPBOOK_NOTES.length + '</span>' +
+      '<span>Day ' + S.day + '</span>' +
+      '<span>Served: ' + (S.totalServed || 0) + '</span>';
+    list.appendChild(sum);
+    var stRow = document.createElement('div');
+    stRow.className = 'scrap-stamps';
+    var stampDefs = [
+      { id: 'loc_park', short: 'Park', col: '#CFE0B8' },
+      { id: 'loc_station', short: 'Platform', col: '#FFE2A8' },
+      { id: 'loc_book', short: 'Bookshop', col: '#E8CFC8' },
+      { id: 'loc_seaside', short: 'Harbor', col: '#CBE4EE' }
+    ];
+    for (var st = 0; st < stampDefs.length; st++) {
+      var sd = stampDefs[st];
+      var sOpen = !!(getBranchState(sd.id));
+      var chip = document.createElement('div');
+      chip.className = 'stamp-chip' + (sOpen ? '' : ' locked');
+      if (sOpen) chip.style.background = sd.col;
+      chip.innerHTML = '<div style="font-size:15px;">' + (sOpen ? '★' : '☆') + '</div><div>' + sd.short + '</div>';
+      stRow.appendChild(chip);
+    }
+    list.appendChild(stRow);
     for (var i = 0; i < SCRAPBOOK_NOTES.length; i++) {
       var n = SCRAPBOOK_NOTES[i];
       var isOpen = S.unlockedNotes.indexOf(n.id) >= 0;
@@ -4427,6 +4727,8 @@
             S.hearts -= loc.cost;
             S.hq.branches[loc.id] = { staffLv: 1, decorLv: 1, focus: 'balanced', promo: false };
             unlockNote('first_franchise');
+            var stampId = 'stamp_' + loc.id.replace('loc_', '');
+            unlockNote(stampId);
             saveState(); sfxBuy(); updateHud(); renderHq();
             showToast('Opened ' + loc.name + '! Earning +' + getBranchPayout(loc) + ' ♥/shift');
           };
@@ -4557,9 +4859,26 @@
   document.getElementById('btnLights').onclick = function() {
     S.lightsOn = !S.lightsOn; saveState(); sfxPop(); updateHud();
   };
+  document.getElementById('btnWeather').onclick = function() {
+    var order = ['sunny', 'blossom', 'rain'];
+    var next = order[(order.indexOf(currentWeather) + 1) % order.length];
+    currentWeather = next;
+    S.weatherPref = next;
+    saveState(); updateHud(); syncAmbience(); sfxPop();
+    var wMsg = next === 'rain' ? 'Gentle Rain (+1 ♥ tips!)' : (next === 'blossom' ? 'Blossom Breeze 🌸' : 'Sunny Golden Hour ☀');
+    showToast(wMsg);
+  };
+  document.getElementById('btnAmbience').onclick = function() {
+    S.ambienceOn = !S.ambienceOn;
+    if (S.ambienceOn && !S.soundOn) S.soundOn = true;
+    saveState(); updateHud(); syncAmbience();
+    document.getElementById('btnAudio').style.opacity = S.soundOn ? '1' : '0.5';
+    showToast(S.ambienceOn ? 'Cozy Lo-Fi Ambience: ON ♪' : 'Cozy Lo-Fi Ambience: OFF');
+  };
   document.getElementById('btnAudio').onclick = function() {
     S.soundOn = !S.soundOn; saveState();
     document.getElementById('btnAudio').style.opacity = S.soundOn ? '1' : '0.5';
+    syncAmbience(); updateHud();
     if (S.soundOn) sfxPop();
   };
   document.getElementById('btnOpenLaptop').onclick = openBrowserModal;
