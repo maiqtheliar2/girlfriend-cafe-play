@@ -1067,6 +1067,14 @@
     station_counter: 'assets/station_counter.webp',
     table_bistro: 'assets/table_bistro.webp',
     table_bistro_duo: 'assets/table_bistro_duo.webp',
+    table_bistro_duo_lback: 'assets/table_bistro_duo_lback.webp',
+    cust_1_sit_back: 'assets/cust_1_sit_back.webp', cust_2_sit_back: 'assets/cust_2_sit_back.webp',
+    cust_3_sit_back: 'assets/cust_3_sit_back.webp', cust_4_sit_back: 'assets/cust_4_sit_back.webp',
+    cust_5_sit_back: 'assets/cust_5_sit_back.webp', cust_6_sit_back: 'assets/cust_6_sit_back.webp',
+    cust_7_sit_back: 'assets/cust_7_sit_back.webp', cust_8_sit_back: 'assets/cust_8_sit_back.webp',
+    cust_9_sit_back: 'assets/cust_9_sit_back.webp', cust_10_sit_back: 'assets/cust_10_sit_back.webp',
+    cust_11_sit_back: 'assets/cust_11_sit_back.webp', cust_12_sit_back: 'assets/cust_12_sit_back.webp',
+    cust_13_sit_back: 'assets/cust_13_sit_back.webp', cust_14_sit_back: 'assets/cust_14_sit_back.webp',
     chair_wood: 'assets/chair_wood.webp',
     patio_planter: 'assets/patio_planter.webp',
     sign_welcome: 'assets/sign_welcome.webp',
@@ -4468,16 +4476,27 @@
         plateX = sIx + swT * 0.30; plateY = sIy + shT * 0.30;
       }
       var sway = Math.sin(clockT * 2.2 + gx) * 0.9 * s;
-      var sitKey = opts.sitSprite || opts.sprite || 'cust_1';
+      var isBackChair = (opts.isDuo && opts.seatIdx === 1);
+      var baseSitKey = opts.sitSprite || opts.sprite || 'cust_1';
+      var backSitKey = baseSitKey + '_back';
+      var useBack = isBackChair && !!getSprite(backSitKey);
+      var sitKey = useBack ? backSitKey : baseSitKey;
       var sitH = 70 * s;
       var wantSitRight = (opts.seatIdx === 1);
       var drawnSitRight = (opts.sitFaceRight !== undefined) ? opts.sitFaceRight : false;
       var gHopY = opts.hop ? Math.sin(opts.hop * Math.PI) * 7 * s : 0;
       drawSpriteAt(sitKey, sx, sy + sway - gHopY, sitH, {
         byHeight: true,
-        flipX: (wantSitRight !== drawnSitRight),
-        anchorY: 0.73 // hip/seat contact line across all 14 seated sprites
+        flipX: useBack ? false : (wantSitRight !== drawnSitRight),
+        anchorY: 0.73 // hip/seat contact line across all front & rear seated sprites
       });
+      // Layer the front-facing left chair backrest cleanly OVER the rear-view guest's back!
+      if (isBackChair && getSprite('table_bistro_duo_lback')) {
+        var bFilt = '';
+        if (opts.tableStyle === 'walnut') bFilt = 'brightness(0.84) saturate(1.12)';
+        else if (opts.tableStyle === 'velvet') bFilt = 'hue-rotate(-24deg) saturate(1.14)';
+        drawSpriteAt('table_bistro_duo_lback', tp.x, tp.y + TILE_H * 0.30, TILE_W * 1.54, { anchorY: 0.86, filter: bFilt });
+      }
 
       // Draw their served meal/drink/book on the tabletop right beside them with cozy steam wisps!
       if (opts.ordered && opts.ordered.length > 0) {
@@ -4917,9 +4936,12 @@
         });
       })(queue[q], q === 0);
     }
+    var actTablesStyle = {};
+    for (var at = 0; at < tables.length; at++) actTablesStyle[tables[at].id] = tables[at].style || 'oak';
     for (var sg = 0; sg < seated.length; sg++) {
       (function(g) {
         var sDepth = g.sitting ? (g.tableGx + g.tableGy + (g.seatIdx === 1 ? 0.14 : 0.08)) : (g.gx + g.gy + 0.12);
+        var tStyle = actTablesStyle[g.tableId] || 'oak';
         drawables.push({
           depth: sDepth,
           fn: function() {
@@ -4928,7 +4950,7 @@
               faceRight: g.pal.faceRight, sitFaceRight: g.pal.sitFaceRight, facingRight: g.facingRight,
               moving: g.moving, walkPhase: g.walkPhase || 0,
               sitting: g.sitting, seatIdx: g.seatIdx, isDuo: g.isDuo,
-              tableGx: g.tableGx, tableGy: g.tableGy, ordered: g.ordered,
+              tableGx: g.tableGx, tableGy: g.tableGy, tableStyle: tStyle, ordered: g.ordered,
               hop: g.hop || 0,
               coat: g.pal.coat, hair: g.pal.hair, bun: g.pal.bun
             });
