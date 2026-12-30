@@ -716,7 +716,11 @@
     { id: 'lamp', name: 'Vintage Floor Lamp', cost: 12, type: 'floor', desc: 'Casts a soft golden halo in the evening.', variants: ['#F2C97D', '#E8A598', '#A7C19A'] },
     { id: 'armchair', name: 'Reading Armchair', cost: 16, type: 'floor', desc: 'A squishy corner chair for daydreaming.', variants: ['#C97D63', '#7E9A68', '#D9A85B'] },
     { id: 'wallart', name: 'Botanical Frame', cost: 10, type: 'wall', desc: 'Framed watercolor print for the café wall.', variants: ['#9CB380', '#E59A6B', '#92A8C2'] },
-    { id: 'scarf', name: "Rocky's Cozy Scarf", cost: 9, type: 'shiba', desc: 'Wraps sleepy pup Rocky in a knitted scarf!', variants: ['#D9655B', '#7E9A68', '#E5A94B'] }
+    { id: 'scarf', name: "Rocky's Cozy Scarf", cost: 9, type: 'shiba', desc: 'Wraps sleepy pup Rocky in a knitted scarf!', variants: ['#D9655B', '#7E9A68', '#E5A94B'] },
+    { id: 'lavender', name: 'Lavender Pot', cost: 9, type: 'floor', desc: 'Fragrant terracotta lavender pot for sunny corners.', variants: ['#B98AC8', '#9CB380', '#E59A8B'] },
+    { id: 'olive_tree', name: 'Mini Olive Tree', cost: 14, type: 'floor', desc: 'Potted Mediterranean olive tree — gorgeous in the conservatory!', variants: ['#8FA673', '#A8B88A', '#789268'] },
+    { id: 'record_player', name: 'Vinyl Turntable', cost: 18, type: 'floor', desc: 'Vintage wood stand spinning cozy lo-fi records.', variants: ['#C88D56', '#9C7354', '#B59B7C'] },
+    { id: 'cake_stand', name: 'Cake Dome Stand', cost: 15, type: 'floor', desc: 'Glass-dome strawberry shortcake centerpiece.', variants: ['#FFF5E2', '#F4D8DC', '#DFECE2'] }
   ];
 
   var UPGRADES = [
@@ -981,7 +985,43 @@
     sign_welcome: 'assets/sign_welcome.webp',
     decor_monstera: 'assets/decor_monstera.webp',
     decor_armchair: 'assets/decor_armchair.webp',
-    decor_lamp: 'assets/decor_lamp.webp'
+    decor_lamp: 'assets/decor_lamp.webp',
+    // 5x5 Sheet 1: Diverse Customers (cust_5..14 standing + seated), Dedicated Staff & Town NPCs
+    cust_5: 'assets/cust_5.webp', cust_6: 'assets/cust_6.webp', cust_7: 'assets/cust_7.webp', cust_8: 'assets/cust_8.webp', cust_9: 'assets/cust_9.webp',
+    cust_5_sit: 'assets/cust_5_sit.webp', cust_6_sit: 'assets/cust_6_sit.webp', cust_7_sit: 'assets/cust_7_sit.webp', cust_8_sit: 'assets/cust_8_sit.webp', cust_9_sit: 'assets/cust_9_sit.webp',
+    cust_10: 'assets/cust_10.webp', cust_11: 'assets/cust_11.webp', cust_12: 'assets/cust_12.webp', cust_13: 'assets/cust_13.webp', cust_14: 'assets/cust_14.webp',
+    cust_10_sit: 'assets/cust_10_sit.webp', cust_11_sit: 'assets/cust_11_sit.webp', cust_12_sit: 'assets/cust_12_sit.webp', cust_13_sit: 'assets/cust_13_sit.webp', cust_14_sit: 'assets/cust_14_sit.webp',
+    staff_hana: 'assets/staff_hana.webp',
+    staff_leo: 'assets/staff_leo.webp',
+    npc_raincoat: 'assets/npc_raincoat.webp',
+    npc_baguette: 'assets/npc_baguette.webp',
+    npc_florist: 'assets/npc_florist.webp',
+    // 5x5 Sheet 2: Street Props, Office Loft, Decor Accents, Menu Icons & Details
+    prop_bicycle: 'assets/prop_bicycle.webp',
+    prop_streetlamp: 'assets/prop_streetlamp.webp',
+    prop_door_lantern: 'assets/prop_door_lantern.webp',
+    prop_flowerbox: 'assets/prop_flowerbox.webp',
+    prop_shrub: 'assets/prop_shrub.webp',
+    prop_office_desk: 'assets/prop_office_desk.webp',
+    prop_corkboard: 'assets/prop_corkboard.webp',
+    prop_condiments: 'assets/prop_condiments.webp',
+    prop_menu_board: 'assets/prop_menu_board.webp',
+    prop_rug_round: 'assets/prop_rug_round.webp',
+    prop_lavender_pot: 'assets/prop_lavender_pot.webp',
+    prop_olive_tree: 'assets/prop_olive_tree.webp',
+    prop_record_player: 'assets/prop_record_player.webp',
+    prop_cake_stand: 'assets/prop_cake_stand.webp',
+    prop_watering_can: 'assets/prop_watering_can.webp',
+    icon_coffee: 'assets/icon_coffee.webp',
+    icon_matcha: 'assets/icon_matcha.webp',
+    icon_pastry: 'assets/icon_pastry.webp',
+    icon_book: 'assets/icon_book.webp',
+    icon_heart: 'assets/icon_heart.webp',
+    prop_laptop_glow: 'assets/prop_laptop_glow.webp',
+    prop_tip_jar: 'assets/prop_tip_jar.webp',
+    prop_news_rack: 'assets/prop_news_rack.webp',
+    prop_umbrella_stand: 'assets/prop_umbrella_stand.webp',
+    prop_pet_bed: 'assets/prop_pet_bed.webp'
   };
   var ASSETS = {};
   (function preloadAssets() {
@@ -1232,14 +1272,14 @@
     var want = [];
     if (S.ownedUpgrades.indexOf('staff_hana') >= 0) {
       want.push({
-        id: 'hana', name: 'Hana', sprite: 'cust_4', faceRight: true,
+        id: 'hana', name: 'Hana', sprite: 'staff_hana', faceRight: true,
         apronCol: '#6F8E5B', idleX: 1.95, idleY: 2.15, serveX: 2.05, serveY: 2.32,
         focus: ['coffee', 'matcha', 'pastry', 'book']
       });
     }
     if (S.ownedUpgrades.indexOf('staff_leo') >= 0) {
       want.push({
-        id: 'leo', name: 'Leo', sprite: 'cust_2', faceRight: false,
+        id: 'leo', name: 'Leo', sprite: 'staff_leo', faceRight: true,
         apronCol: '#9B6549', idleX: 3.15, idleY: 1.85, serveX: 2.90, serveY: 2.28,
         focus: ['pastry', 'book', 'coffee', 'matcha']
       });
@@ -1286,14 +1326,30 @@
   var totalSpawnedToday = 0;
   var custBag = [];
   var CUST_PALETTES = [
-    { sprite: 'cust_1', sitSprite: 'cust_1_sit', hair: '#5A3936', coat: '#D9807A', bun: true,  faceRight: false },
-    { sprite: 'cust_2', sitSprite: 'cust_2_sit', hair: '#4B4453', coat: '#7E9A68', bun: false, faceRight: false },
-    { sprite: 'cust_3', sitSprite: 'cust_3_sit', hair: '#7A4E38', coat: '#E2A856', bun: false, faceRight: true },
-    { sprite: 'cust_4', sitSprite: 'cust_4_sit', hair: '#6A413B', coat: '#C48FB0', bun: false, faceRight: true }
+    { sprite: 'cust_1',  sitSprite: 'cust_1_sit',  hair: '#5A3936', coat: '#D9807A', bun: true,  faceRight: false, sitFaceRight: false },
+    { sprite: 'cust_2',  sitSprite: 'cust_2_sit',  hair: '#4B4453', coat: '#7E9A68', bun: false, faceRight: false, sitFaceRight: false },
+    { sprite: 'cust_3',  sitSprite: 'cust_3_sit',  hair: '#7A4E38', coat: '#E2A856', bun: false, faceRight: true,  sitFaceRight: false },
+    { sprite: 'cust_4',  sitSprite: 'cust_4_sit',  hair: '#6A413B', coat: '#C48FB0', bun: false, faceRight: true,  sitFaceRight: false },
+    { sprite: 'cust_5',  sitSprite: 'cust_5_sit',  hair: '#B85A3D', coat: '#8E9864', bun: true,  faceRight: true,  sitFaceRight: true  },
+    { sprite: 'cust_6',  sitSprite: 'cust_6_sit',  hair: '#3E2D26', coat: '#D8A852', bun: false, faceRight: true,  sitFaceRight: true  },
+    { sprite: 'cust_7',  sitSprite: 'cust_7_sit',  hair: '#CFC9D2', coat: '#B79EC8', bun: false, faceRight: true,  sitFaceRight: false },
+    { sprite: 'cust_8',  sitSprite: 'cust_8_sit',  hair: '#7D543C', coat: '#4D6586', bun: false, faceRight: false, sitFaceRight: false },
+    { sprite: 'cust_9',  sitSprite: 'cust_9_sit',  hair: '#DFBC74', coat: '#D8C9AE', bun: false, faceRight: false, sitFaceRight: false },
+    { sprite: 'cust_10', sitSprite: 'cust_10_sit', hair: '#4A3A36', coat: '#C97A58', bun: false, faceRight: false, sitFaceRight: true  },
+    { sprite: 'cust_11', sitSprite: 'cust_11_sit', hair: '#8D583E', coat: '#9B4B3D', bun: false, faceRight: true,  sitFaceRight: true  },
+    { sprite: 'cust_12', sitSprite: 'cust_12_sit', hair: '#D9D4CE', coat: '#9A8465', bun: false, faceRight: true,  sitFaceRight: false },
+    { sprite: 'cust_13', sitSprite: 'cust_13_sit', hair: '#4C3D39', coat: '#E99B8A', bun: false, faceRight: true,  sitFaceRight: true  },
+    { sprite: 'cust_14', sitSprite: 'cust_14_sit', hair: '#E3A49A', coat: '#E8DEC8', bun: false, faceRight: true,  sitFaceRight: false }
+  ];
+  var TOWN_ONLY_NPCS = [
+    { sprite: 'npc_raincoat', faceRight: true },
+    { sprite: 'npc_baguette', faceRight: true },
+    { sprite: 'npc_florist',  faceRight: true }
   ];
   function pickNextCustomerPal() {
     if (custBag.length === 0) {
-      custBag = [0, 1, 2, 3];
+      custBag = [];
+      for (var k = 0; k < CUST_PALETTES.length; k++) custBag.push(k);
       for (var i = custBag.length - 1; i > 0; i--) {
         var j = Math.floor(Math.random() * (i + 1));
         var tmp = custBag[i]; custBag[i] = custBag[j]; custBag[j] = tmp;
@@ -1343,12 +1399,23 @@
     }
   }
   var passersby = [];
-  var passerbyBag = 0;
+  var passerbyBag = [];
+  var TOWN_PASSERBY_PALS = CUST_PALETTES.concat(TOWN_ONLY_NPCS);
+  function pickNextPasserbyPal() {
+    if (passerbyBag.length === 0) {
+      for (var k = 0; k < TOWN_PASSERBY_PALS.length; k++) passerbyBag.push(k);
+      for (var i = passerbyBag.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = passerbyBag[i]; passerbyBag[i] = passerbyBag[j]; passerbyBag[j] = tmp;
+      }
+    }
+    return TOWN_PASSERBY_PALS[passerbyBag.pop()];
+  }
   function createPasserby(initialU, forcedDir) {
     var dir = forcedDir !== undefined ? forcedDir : (Math.random() < 0.5 ? 1 : -1);
-    var pal = CUST_PALETTES[passerbyBag % CUST_PALETTES.length];
-    var tint = STREET_TINTS[(passerbyBag * 2 + Math.floor(Math.random() * 2)) % STREET_TINTS.length];
-    passerbyBag++;
+    var pal = pickNextPasserbyPal();
+    // 17 unique character sprites need no artificial tinting (keeps natural skin & outfits crisp!)
+    var tint = '';
     var laneOff = dir > 0 ? 0.92 : 0.36;
     var u = (initialU !== undefined) ? initialU : (dir > 0 ? 0.0 : 1.0);
     var pt = evalSidewalkPath(u, laneOff);
@@ -2305,6 +2372,15 @@
   }
 
   function drawItemIcon(id, x, y, r) {
+    var sprKey = id === 'coffee' ? 'icon_coffee'
+      : (id === 'matcha' ? 'icon_matcha'
+      : (id === 'pastry' ? 'icon_pastry'
+      : (id === 'book' ? 'icon_book' : (id === 'heart' ? 'icon_heart' : null))));
+    if (sprKey && getSprite(sprKey)) {
+      var sz = r * (id === 'pastry' ? 2.25 : 2.08);
+      drawSpriteAt(sprKey, x, y + sz * 0.04, sz, { anchorY: 0.52 });
+      return;
+    }
     ctx.save();
     ctx.translate(x, y);
     ctx.lineWidth = 1.8;
@@ -2667,9 +2743,10 @@
     var s = TILE_W / 60;
     var n = nightAlpha;
     var mid = streetIso((gx0 + gx1) * 0.5, (gy0 + gy1) * 0.5);
-    if (getSprite('patio_planter')) {
+    var fbKey = getSprite('prop_flowerbox') ? 'prop_flowerbox' : (getSprite('patio_planter') ? 'patio_planter' : null);
+    if (fbKey) {
       drawShadow(mid.x, mid.y + 1.5 * s, TILE_W * 0.44, TILE_H * 0.22, 0.18);
-      drawSpriteAt('patio_planter', mid.x, mid.y + 5 * s, TILE_W * 0.94, {
+      drawSpriteAt(fbKey, mid.x, mid.y + 5 * s, TILE_W * 0.96, {
         anchorY: 0.92,
         flipX: (side === 'front')
       });
@@ -2712,6 +2789,15 @@
   function drawDoorLantern(gx, gy) {
     var p = streetIso(gx, gy);
     var s = TILE_W / 60;
+    if (getSprite('prop_door_lantern')) {
+      drawShadow(p.x, p.y + 1.2 * s, 6.5 * s, 3.2 * s, 0.22);
+      if (S.lightsOn) {
+        var gAlpha = (0.34 + nightAlpha * 0.56) * (0.9 + Math.sin(clockT * 2.5 + gx) * 0.1);
+        drawGlow(p.x, p.y - 26 * s, 26 * s, 'rgba(255, 232, 152, 0.95)', gAlpha);
+      }
+      drawSpriteAt('prop_door_lantern', p.x, p.y + 2 * s, 40 * s, { byHeight: true, anchorY: 0.95 });
+      return;
+    }
     var postH = 26 * s;
     ctx.save();
     drawShadow(p.x, p.y + 1 * s, 6 * s, 3 * s, 0.22);
@@ -2741,6 +2827,11 @@
   function drawVintageBicycle(gx, gy) {
     var p = streetIso(gx, gy);
     var s = TILE_W / 60;
+    if (getSprite('prop_bicycle')) {
+      drawShadow(p.x, p.y + 1.8 * s, 22 * s, 6.5 * s, 0.22);
+      drawSpriteAt('prop_bicycle', p.x, p.y + 4 * s, TILE_W * 0.88, { anchorY: 0.94, flipX: true });
+      return;
+    }
     var n = nightAlpha;
     ctx.save();
     ctx.translate(p.x, p.y);
@@ -2814,6 +2905,15 @@
     var p = streetIso(gx, gy);
     var s = TILE_W / 60;
     var n = nightAlpha;
+    if (getSprite('prop_streetlamp')) {
+      drawShadow(p.x, p.y + 1.8 * s, 11 * s, 5 * s, 0.24);
+      if (S.lightsOn) {
+        var lpPulse = 0.90 + Math.sin(clockT * 2.1) * 0.10;
+        drawGlow(p.x + 9 * s, p.y - 78 * s, (42 + n * 30) * s, 'rgba(255, 236, 160, 0.96)', (0.34 + n * 0.54) * lpPulse);
+      }
+      drawSpriteAt('prop_streetlamp', p.x, p.y + 4 * s, 108 * s, { byHeight: true, anchorY: 0.96 });
+      return;
+    }
     var poleH = 92 * s;
     ctx.save();
     drawShadow(p.x, p.y + 1.5 * s, 11 * s, 5 * s, 0.24);
@@ -2883,6 +2983,13 @@
     var p = streetIso(gx, gy);
     var s = (TILE_W / 60) * (sz || 1);
     var sway = Math.sin(clockT * 1.4 + gx * 2) * 0.018;
+    if (getSprite('prop_shrub')) {
+      drawShadow(p.x, p.y + 1.5 * s, TILE_W * 0.34, TILE_H * 0.22, 0.20);
+      drawSpriteAt('prop_shrub', p.x, p.y + 5 * s, TILE_W * 0.80 * (sz || 1), {
+        anchorY: 0.92, rotate: sway * 0.5
+      });
+      return;
+    }
     if (getSprite('decor_monstera')) {
       drawShadow(p.x, p.y + 1.5 * s, TILE_W * 0.24, TILE_H * 0.16, 0.18);
       drawSpriteAt('decor_monstera', p.x, p.y + 4 * s, TILE_W * 0.66, {
@@ -3288,31 +3395,35 @@
     ctx.stroke();
 
     // Corkboard on right wall with live pins for open sister cafés
-    ctx.fillStyle = '#C99668';
-    ctx.beginPath();
-    ctx.moveTo(cx + 10 * s, cy - 15 * s); ctx.lineTo(cx + 32 * s, cy - 9 * s);
-    ctx.lineTo(cx + 32 * s, cy - 25 * s); ctx.lineTo(cx + 10 * s, cy - 31 * s);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (!drawSpriteAt('prop_corkboard', cx + 20 * s, cy - 7 * s, 26 * s, { anchorY: 0.92, flipX: true })) {
+      ctx.fillStyle = '#C99668';
+      ctx.beginPath();
+      ctx.moveTo(cx + 10 * s, cy - 15 * s); ctx.lineTo(cx + 32 * s, cy - 9 * s);
+      ctx.lineTo(cx + 32 * s, cy - 25 * s); ctx.lineTo(cx + 10 * s, cy - 31 * s);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
     var openCount = getOpenBranchIds().length;
     var pinCols = ['#E47F7B', '#7E9A68', '#E59A4B', '#7CA0B2'];
     for (var pi = 0; pi < openCount; pi++) {
       ctx.fillStyle = pinCols[pi % pinCols.length];
-      ctx.beginPath(); ctx.arc(cx + (15 + pi * 4.5) * s, cy - (23 - (pi % 2) * 5) * s, 2.2 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + (14 + pi * 3.8) * s, cy - (21 - (pi % 2) * 4.5) * s, 2.2 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
 
-    // Miniature honey-oak desk & glowing laptop
-    ctx.fillStyle = '#C88D56';
-    drawRoundRect(ctx, cx - 22 * s, cy - 12 * s, 26 * s, 10 * s, 2.5 * s); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#D5ECF2';
-    drawRoundRect(ctx, cx - 15 * s, cy - 22 * s, 13 * s, 9 * s, 1.8 * s); ctx.fill(); ctx.stroke();
-    if (S.lightsOn) drawGlow(cx - 8 * s, cy - 18 * s, 18 * s, 'rgba(198, 236, 248, 0.9)', 0.35 + n * 0.35);
-    ctx.fillStyle = '#7E9A68';
-    drawRoundRect(ctx, cx + 6 * s, cy - 10 * s, 10 * s, 11 * s, 3 * s); ctx.fill(); ctx.stroke();
-    // Mini corner potted plant inside Office loft
-    ctx.fillStyle = '#C97A5C';
-    drawRoundRect(ctx, cx + 22 * s, cy - 6 * s, 8 * s, 7 * s, 2 * s); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#8FA673';
-    ctx.beginPath(); ctx.arc(cx + 26 * s, cy - 11 * s, 5.2 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Miniature honey-oak desk & glowing laptop sprite
+    if (!drawSpriteAt('prop_office_desk', cx - 6 * s, cy + 7 * s, 38 * s, { anchorY: 0.92 })) {
+      ctx.fillStyle = '#C88D56';
+      drawRoundRect(ctx, cx - 22 * s, cy - 12 * s, 26 * s, 10 * s, 2.5 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#D5ECF2';
+      drawRoundRect(ctx, cx - 15 * s, cy - 22 * s, 13 * s, 9 * s, 1.8 * s); ctx.fill(); ctx.stroke();
+    }
+    if (S.lightsOn) drawGlow(cx - 10 * s, cy - 18 * s, 18 * s, 'rgba(198, 236, 248, 0.9)', 0.30 + n * 0.35);
+    // Mini corner olive tree inside Office loft
+    if (!drawSpriteAt('prop_olive_tree', cx + 26 * s, cy + 4 * s, 19 * s, { anchorY: 0.94 })) {
+      ctx.fillStyle = '#C97A5C';
+      drawRoundRect(ctx, cx + 22 * s, cy - 6 * s, 8 * s, 7 * s, 2 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#8FA673';
+      ctx.beginPath(); ctx.arc(cx + 26 * s, cy - 11 * s, 5.2 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
     if (S.lightsOn) drawGlow(cx, cy - 34 * s, 24 * s, 'rgba(255, 232, 152, 0.95)', 0.25 + n * 0.45);
     ctx.fillStyle = S.lightsOn ? '#FFF3B6' : '#DFD2C0';
     ctx.beginPath(); ctx.arc(cx, cy - 35 * s, 3.8 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -3430,76 +3541,46 @@
 
       ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.2, 1.6 * s);
 
-      // 2. Curved Glass Pastry Display Case on the upper-left end of the café bar
-      var pcx = p.x - 0.34 * TILE_W, pcy = p.y - 1.62 * TILE_H;
-      ctx.fillStyle = '#D5A26E';
-      drawRoundRect(ctx, pcx - 16 * s, pcy - 2 * s, 32 * s, 7 * s, 2.5 * s); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#FFF4E2';
-      drawRoundRect(ctx, pcx - 11 * s, pcy - 9 * s, 10 * s, 7 * s, 2 * s); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#E47F7B';
-      ctx.beginPath(); ctx.arc(pcx - 6 * s, pcy - 10 * s, 2.3 * s, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#E6A254';
-      ctx.beginPath(); ctx.ellipse(pcx + 6 * s, pcy - 5.5 * s, 5.5 * s, 3.2 * s, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(244, 250, 252, 0.36)';
-      ctx.beginPath();
-      ctx.moveTo(pcx - 15 * s, pcy - 2 * s);
-      ctx.lineTo(pcx - 13 * s, pcy - 16 * s);
-      ctx.quadraticCurveTo(pcx, pcy - 21 * s, pcx + 13 * s, pcy - 15 * s);
-      ctx.lineTo(pcx + 15 * s, pcy - 2 * s);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)'; ctx.lineWidth = Math.max(1.0, 1.4 * s);
-      ctx.beginPath(); ctx.moveTo(pcx - 9 * s, pcy - 12 * s); ctx.lineTo(pcx - 6 * s, pcy - 6 * s); ctx.stroke();
+      // 2. Hand-painted strawberry shortcake glass dome stand on upper-left counter
+      var pcx = p.x - 0.34 * TILE_W, pcy = p.y - 1.56 * TILE_H;
+      if (!drawSpriteAt('prop_cake_stand', pcx, pcy + 3 * s, 28 * s, { anchorY: 0.90 })) {
+        ctx.fillStyle = '#D5A26E';
+        drawRoundRect(ctx, pcx - 16 * s, pcy - 2 * s, 32 * s, 7 * s, 2.5 * s); ctx.fill(); ctx.stroke();
+      }
 
-      // 3. Compact Cream POS Tablet Cash Register cleanly on the flat countertop
-      ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.2, 1.5 * s);
-      var rgx = p.x + 0.28 * TILE_W, rgy = p.y - 1.00 * TILE_H;
-      ctx.fillStyle = '#FFF6E8';
-      drawRoundRect(ctx, rgx - 7 * s, rgy - 4 * s, 14 * s, 6 * s, 2 * s); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#6D8591';
-      drawRoundRect(ctx, rgx - 6 * s, rgy - 15 * s, 12 * s, 11 * s, 2.2 * s); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#D5ECF2';
-      ctx.fillRect(rgx - 4 * s, rgy - 13 * s, 8 * s, 7 * s);
+      // 3. Hand-painted wooden condiment organizer (syrups, takeaway cups & napkins)
+      var ckx = p.x + 0.24 * TILE_W, cky = p.y - 0.98 * TILE_H;
+      if (!drawSpriteAt('prop_condiments', ckx, cky + 4 * s, 28 * s, { anchorY: 0.88, flipX: true })) {
+        ctx.fillStyle = '#CFA276';
+        drawRoundRect(ctx, ckx - 3.5 * s, cky - 11 * s, 7 * s, 11 * s, 1.5 * s); ctx.fill(); ctx.stroke();
+      }
 
-      // 4. Takeaway kraft paper cup stack cleanly on the countertop beside the register
-      var ckx = p.x + 0.12 * TILE_W, cky = p.y - 1.06 * TILE_H;
-      ctx.fillStyle = '#CFA276';
-      drawRoundRect(ctx, ckx - 3.5 * s, cky - 11 * s, 7 * s, 11 * s, 1.5 * s); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#FFF9EE';
-      ctx.fillRect(ckx - 4.2 * s, cky - 12.5 * s, 8.4 * s, 2.5 * s);
-      ctx.strokeRect(ckx - 4.2 * s, cky - 12.5 * s, 8.4 * s, 2.5 * s);
-
-      // 5. Tiny glass tip jar sitting neatly on the flat wood countertop
+      // 4. Twine-tied glass tip jar sitting neatly on the flat wood countertop
       var tjx = p.x - 0.04 * TILE_W, tjy = p.y - 1.24 * TILE_H;
-      ctx.fillStyle = 'rgba(255, 250, 238, 0.78)';
-      drawRoundRect(ctx, tjx - 4 * s, tjy - 9 * s, 8 * s, 9 * s, 2.2 * s); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#E47F7B';
-      ctx.beginPath(); ctx.arc(tjx, tjy - 4.5 * s, 2 * s, 0, Math.PI * 2); ctx.fill();
+      if (!drawSpriteAt('prop_tip_jar', tjx, tjy + 3 * s, 15 * s, { anchorY: 0.90 })) {
+        ctx.fillStyle = 'rgba(255, 250, 238, 0.78)';
+        drawRoundRect(ctx, tjx - 4 * s, tjy - 9 * s, 8 * s, 9 * s, 2.2 * s); ctx.fill(); ctx.stroke();
+      }
       ctx.restore();
 
       if (phase === 'night') {
-        // Glowing Laptop centered on the open middle café bar countertop!
+        // Glowing CozyNet Laptop centered on the open middle café bar countertop!
         var lpx = p.x + TILE_W * 0.02;
         var lpy = p.y - TILE_H * 1.15;
         var glow = 0.75 + Math.sin(clockT * 4) * 0.25;
-        drawGlow(lpx, lpy - 6 * s, 38 * s, 'rgba(255, 232, 162, 0.95)', 0.75 * glow);
+        drawGlow(lpx, lpy - 6 * s, 40 * s, 'rgba(255, 232, 162, 0.95)', 0.75 * glow);
+        if (!drawSpriteAt('prop_laptop_glow', lpx, lpy + 12 * s, 38 * s, { anchorY: 0.82 })) {
+          ctx.save(); ctx.strokeStyle = LINE; ctx.fillStyle = '#F2EAE0';
+          drawRoundRect(ctx, lpx - 15 * s, lpy - 18 * s, 26 * s, 17 * s, 3 * s); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
         ctx.save();
         ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.5, 2 * s);
-        ctx.fillStyle = '#E8DFD3';
-        ctx.beginPath();
-        ctx.moveTo(lpx - 14 * s, lpy + 4 * s);
-        ctx.lineTo(lpx + 2 * s, lpy + 12 * s);
-        ctx.lineTo(lpx + 18 * s, lpy + 4 * s);
-        ctx.lineTo(lpx + 2 * s, lpy - 4 * s);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#F2EAE0';
-        drawRoundRect(ctx, lpx - 15 * s, lpy - 18 * s, 26 * s, 17 * s, 3 * s); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#CBEAF0';
-        ctx.fillRect(lpx - 12 * s, lpy - 15 * s, 20 * s, 11 * s);
         var bob = Math.sin(clockT * 4.5) * 3 * s;
         ctx.fillStyle = '#FFFDF8';
-        drawRoundRect(ctx, lpx - 25 * s, lpy - 45 * s + bob, 50 * s, 21 * s, 10 * s); ctx.fill(); ctx.stroke();
+        drawRoundRect(ctx, lpx - 25 * s, lpy - 46 * s + bob, 50 * s, 21 * s, 10 * s); ctx.fill(); ctx.stroke();
         ctx.fillStyle = LINE; ctx.font = '800 ' + Math.round(11 * s) + 'px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('Shop!', lpx, lpy - 30.5 * s + bob);
+        ctx.fillText('Shop!', lpx, lpy - 31.5 * s + bob);
         ctx.restore();
       }
     } else if (st.id === 'shiba') {
@@ -3590,23 +3671,14 @@
     ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.4, 1.8 * s);
 
     if (dec.itemId === 'rug') {
-      var r0 = iso(dec.gx + 0.08, dec.gy + 0.08, 0), r1 = iso(dec.gx + 0.92, dec.gy + 0.08, 0);
-      var r2 = iso(dec.gx + 0.92, dec.gy + 0.92, 0), r3 = iso(dec.gx + 0.08, dec.gy + 0.92, 0);
-      ctx.save();
-      ctx.fillStyle = col;
-      ctx.globalAlpha = 0.92 - nightAlpha * 0.08;
-      ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(r3.x, r3.y);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Woven cream inner border & cozy diamond center
-      var ri0 = iso(dec.gx + 0.2, dec.gy + 0.2, 0), ri1 = iso(dec.gx + 0.8, dec.gy + 0.2, 0);
-      var ri2 = iso(dec.gx + 0.8, dec.gy + 0.8, 0), ri3 = iso(dec.gx + 0.2, dec.gy + 0.8, 0);
-      ctx.strokeStyle = 'rgba(255, 245, 224, 0.72)'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(ri0.x, ri0.y); ctx.lineTo(ri1.x, ri1.y); ctx.lineTo(ri2.x, ri2.y); ctx.lineTo(ri3.x, ri3.y); ctx.closePath(); ctx.stroke();
-      var dm0 = iso(dec.gx + 0.5, dec.gy + 0.3, 0), dm1 = iso(dec.gx + 0.7, dec.gy + 0.5, 0);
-      var dm2 = iso(dec.gx + 0.5, dec.gy + 0.7, 0), dm3 = iso(dec.gx + 0.3, dec.gy + 0.5, 0);
-      ctx.fillStyle = 'rgba(255, 245, 224, 0.42)';
-      ctx.beginPath(); ctx.moveTo(dm0.x, dm0.y); ctx.lineTo(dm1.x, dm1.y); ctx.lineTo(dm2.x, dm2.y); ctx.lineTo(dm3.x, dm3.y); ctx.closePath(); ctx.fill();
-      ctx.restore();
+      var rgFilt = dec.variant === 1 ? 'hue-rotate(65deg) saturate(0.75)' : (dec.variant === 2 ? 'hue-rotate(24deg) brightness(1.04)' : '');
+      if (!drawSpriteAt('prop_rug_round', p.x, p.y, TILE_W * 1.18, { anchorY: 0.5, filter: rgFilt })) {
+        var r0 = iso(dec.gx + 0.08, dec.gy + 0.08, 0), r1 = iso(dec.gx + 0.92, dec.gy + 0.08, 0);
+        var r2 = iso(dec.gx + 0.92, dec.gy + 0.92, 0), r3 = iso(dec.gx + 0.08, dec.gy + 0.92, 0);
+        ctx.save(); ctx.fillStyle = col; ctx.globalAlpha = 0.92 - nightAlpha * 0.08;
+        ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(r3.x, r3.y);
+        ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
     } else if (dec.itemId === 'monstera') {
       drawShadow(p.x, p.y + TILE_H * 0.1, TILE_W * 0.28, TILE_H * 0.22, 0.18);
       var sway = Math.sin(clockT * 1.6 + dec.gx * 1.3 + dec.gy) * 0.018;
@@ -3636,6 +3708,20 @@
         ctx.fillStyle = col;
         drawRoundRect(ctx, p.x - 14, p.y - 24, 28, 22, 7); ctx.fill(); ctx.stroke();
       }
+    } else if (dec.itemId === 'lavender') {
+      drawShadow(p.x, p.y + TILE_H * 0.1, TILE_W * 0.22, TILE_H * 0.16, 0.18);
+      var lvSway = Math.sin(clockT * 1.9 + dec.gx) * 0.02;
+      drawSpriteAt('prop_lavender_pot', p.x, p.y + TILE_H * 0.15, TILE_W * 0.56, { anchorY: 0.95, rotate: lvSway });
+    } else if (dec.itemId === 'olive_tree') {
+      drawShadow(p.x, p.y + TILE_H * 0.12, TILE_W * 0.26, TILE_H * 0.18, 0.19);
+      var otSway = Math.sin(clockT * 1.3 + dec.gy) * 0.015;
+      drawSpriteAt('prop_olive_tree', p.x, p.y + TILE_H * 0.16, TILE_W * 0.72, { anchorY: 0.95, rotate: otSway });
+    } else if (dec.itemId === 'record_player') {
+      drawShadow(p.x, p.y + TILE_H * 0.12, TILE_W * 0.34, TILE_H * 0.22, 0.20);
+      drawSpriteAt('prop_record_player', p.x, p.y + TILE_H * 0.18, TILE_W * 0.76, { anchorY: 0.92 });
+    } else if (dec.itemId === 'cake_stand') {
+      drawShadow(p.x, p.y + TILE_H * 0.12, TILE_W * 0.30, TILE_H * 0.20, 0.18);
+      drawSpriteAt('prop_cake_stand', p.x, p.y + TILE_H * 0.16, TILE_W * 0.70, { anchorY: 0.92 });
     }
 
     if (phase === 'decorate' && selectedPlacedUid === dec.uid) {
@@ -3671,9 +3757,11 @@
       var sway = Math.sin(clockT * 2.2 + gx) * 1.1 * s;
       var sitKey = opts.sitSprite || opts.sprite || 'cust_1';
       var sitH = 74 * s;
+      var wantSitRight = (opts.seatIdx === 1);
+      var drawnSitRight = (opts.sitFaceRight !== undefined) ? opts.sitFaceRight : false;
       drawSpriteAt(sitKey, sx, sy + sway + 12 * s, sitH, {
         byHeight: true,
-        flipX: (opts.seatIdx === 1),
+        flipX: (wantSitRight !== drawnSitRight),
         anchorY: 0.90
       });
 
@@ -3827,13 +3915,29 @@
       })(tables[tb]);
     }
 
-    // Entrance vintage A-frame welcome chalkboard sign beside the doorway
+    // Entrance vintage menu chalkboard sign, umbrella stand & news rack beside the doorway
     drawables.push({
       depth: 1.05 + 5.75,
       fn: function() {
         var sp = iso(1.05, 5.75, 0);
         drawShadow(sp.x, sp.y + TILE_H * 0.1, TILE_W * 0.28, TILE_H * 0.18, 0.18);
-        drawSpriteAt('sign_welcome', sp.x, sp.y + TILE_H * 0.18, TILE_W * 0.66, { anchorY: 0.94 });
+        drawSpriteAt(getSprite('prop_menu_board') ? 'prop_menu_board' : 'sign_welcome', sp.x, sp.y + TILE_H * 0.18, TILE_W * 0.66, { anchorY: 0.94 });
+      }
+    });
+    drawables.push({
+      depth: 1.50 + 5.66,
+      fn: function() {
+        var up = iso(1.50, 5.66, 0);
+        drawShadow(up.x, up.y + TILE_H * 0.08, TILE_W * 0.18, TILE_H * 0.11, 0.18);
+        drawSpriteAt('prop_umbrella_stand', up.x, up.y + TILE_H * 0.16, TILE_W * 0.38, { anchorY: 0.94 });
+      }
+    });
+    drawables.push({
+      depth: 0.56 + 5.62,
+      fn: function() {
+        var np = iso(0.56, 5.62, 0);
+        drawShadow(np.x, np.y + TILE_H * 0.08, TILE_W * 0.24, TILE_H * 0.14, 0.18);
+        drawSpriteAt('prop_news_rack', np.x, np.y + TILE_H * 0.16, TILE_W * 0.50, { anchorY: 0.94 });
       }
     });
 
@@ -3883,13 +3987,33 @@
         });
       });
     }
+    if (hasExp('exp_patio')) {
+      drawables.push({
+        depth: 8.08 + 2.95,
+        fn: function() {
+          var pp = iso(8.08, 2.95, 0);
+          drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.20, TILE_H * 0.13, 0.16);
+          drawSpriteAt('prop_lavender_pot', pp.x, pp.y + TILE_H * 0.15, TILE_W * 0.48, { anchorY: 0.95 });
+        }
+      });
+    }
+    if (hasExp('exp_wing')) {
+      drawables.push({
+        depth: 4.95 + 7.95,
+        fn: function() {
+          var pp = iso(4.95, 7.95, 0);
+          drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.24, TILE_H * 0.14, 0.17);
+          drawSpriteAt('prop_watering_can', pp.x, pp.y + TILE_H * 0.14, TILE_W * 0.54, { anchorY: 0.94 });
+        }
+      });
+    }
     if (hasExp('exp_conservatory')) {
       drawables.push({
         depth: 8.12 + 7.95,
         fn: function() {
           var pp = iso(8.12, 7.95, 0);
           drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.42, TILE_H * 0.22, 0.18);
-          drawSpriteAt('patio_planter', pp.x, pp.y + TILE_H * 0.18, TILE_W * 0.96, { anchorY: 0.92 });
+          drawSpriteAt('prop_olive_tree', pp.x, pp.y + TILE_H * 0.18, TILE_W * 0.72, { anchorY: 0.94 });
         }
       });
     }
@@ -4024,7 +4148,7 @@
           fn: function() {
             drawChibi(g.gx, g.gy, {
               sprite: g.pal.sprite, sitSprite: g.pal.sitSprite,
-              faceRight: g.pal.faceRight, facingRight: g.facingRight,
+              faceRight: g.pal.faceRight, sitFaceRight: g.pal.sitFaceRight, facingRight: g.facingRight,
               moving: g.moving, walkPhase: g.walkPhase || 0,
               sitting: g.sitting, seatIdx: g.seatIdx, isDuo: g.isDuo,
               tableGx: g.tableGx, tableGy: g.tableGy, ordered: g.ordered,
@@ -4473,10 +4597,11 @@
   }
 
   function getMiniSvg(id) {
-    if (id === 'coffee') return '<svg width="16" height="16" viewBox="0 0 24 24"><rect x="4" y="7" width="12" height="11" rx="3" fill="#FFFDF8" stroke="#593436" stroke-width="2"/><path d="M16 9h2a2 2 0 0 1 0 4h-2" fill="none" stroke="#593436" stroke-width="2"/></svg>';
-    if (id === 'matcha') return '<svg width="16" height="16" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="10" rx="4" fill="#DCE6C8" stroke="#593436" stroke-width="2"/><ellipse cx="12" cy="9" rx="6" ry="2.2" fill="#89AD62"/></svg>';
-    if (id === 'pastry') return '<svg width="16" height="16" viewBox="0 0 24 24"><ellipse cx="12" cy="13" rx="8" ry="5" fill="#E8A555" stroke="#593436" stroke-width="2"/></svg>';
-    if (id === 'book') return '<svg width="16" height="16" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="#7E9A68" stroke="#593436" stroke-width="2"/><line x1="12" y1="5" x2="12" y2="19" stroke="#593436" stroke-width="2"/></svg>';
+    if (id === 'coffee') return '<img src="assets/icon_coffee.webp" alt="Latte" style="width:24px;height:24px;object-fit:contain;display:block">';
+    if (id === 'matcha') return '<img src="assets/icon_matcha.webp" alt="Matcha" style="width:24px;height:24px;object-fit:contain;display:block">';
+    if (id === 'pastry') return '<img src="assets/icon_pastry.webp" alt="Croissant" style="width:24px;height:24px;object-fit:contain;display:block">';
+    if (id === 'book') return '<img src="assets/icon_book.webp" alt="Novel" style="width:24px;height:24px;object-fit:contain;display:block">';
+    if (id === 'heart') return '<img src="assets/icon_heart.webp" alt="Heart" style="width:22px;height:22px;object-fit:contain;display:block">';
     if (id === 'chair') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#593436" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v7"/><path d="M5 12h14v3H5z" fill="#D59C68"/><path d="M7 15v5M17 15v5"/></svg>';
     if (id === 'expand') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#593436" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 4l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" fill="#FFE2A8"/><path d="M9 21v-6h6v6" fill="#C9864C"/></svg>';
     return '<svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#FFD68A" stroke="#593436" stroke-width="2"/></svg>';
@@ -4537,15 +4662,37 @@
           owned = S.shibaScarf;
         }
 
-        var iconKey = currentShopTab === 'tables' ? 'chair'
-          : (currentShopTab === 'expand' ? 'expand'
-          : (currentShopTab === 'decor' ? 'matcha' : (it.id.indexOf('staff_') === 0 ? 'chair' : 'pastry')));
+        var shopSprite = null;
+        if (currentShopTab === 'tables') shopSprite = 'table_bistro_duo';
+        else if (currentShopTab === 'expand') {
+          shopSprite = it.id === 'exp_office' ? 'prop_office_desk'
+            : (it.id === 'chairs_base' ? 'chair_wood'
+            : (it.id === 'exp_conservatory' ? 'prop_olive_tree' : 'patio_planter'));
+        } else if (currentShopTab === 'decor') {
+          var decorSprMap = {
+            rug: 'prop_rug_round', monstera: 'decor_monstera', lamp: 'decor_lamp',
+            armchair: 'decor_armchair', wallart: 'prop_corkboard', scarf: 'rocky_sleepy',
+            lavender: 'prop_lavender_pot', olive_tree: 'prop_olive_tree',
+            record_player: 'prop_record_player', cake_stand: 'prop_cake_stand'
+          };
+          shopSprite = decorSprMap[it.id] || 'decor_monstera';
+        } else {
+          var upgSprMap = {
+            staff_hana: 'staff_hana', staff_leo: 'staff_leo', staff_speed: 'icon_heart',
+            fast_brew: 'station_coffee', fast_walk: 'barista', tray3: 'prop_condiments',
+            tip_jar: 'prop_tip_jar', parcel: 'icon_pastry'
+          };
+          shopSprite = upgSprMap[it.id] || 'prop_tip_jar';
+        }
+        var iconHtml = shopSprite
+          ? '<img src="assets/' + shopSprite + '.webp" alt="" style="width:32px;height:32px;object-fit:contain;display:block">'
+          : getMiniSvg('pastry');
 
         var card = document.createElement('div');
         card.className = 'shop-card';
         if (lockedLabel) card.style.opacity = '0.72';
         card.innerHTML =
-          '<div class="shop-icon">' + getMiniSvg(iconKey) + '</div>' +
+          '<div class="shop-icon">' + iconHtml + '</div>' +
           '<div class="shop-info"><div class="shop-title">' + it.name + '</div><div class="shop-desc">' + it.desc + '</div></div>';
 
         var btn = document.createElement('button');
