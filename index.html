@@ -321,8 +321,8 @@
     border-radius: 16px; padding: 12px; margin-bottom: 10px;
     box-shadow: 0 3px 0 rgba(90, 57, 54, 0.12);
   }
-  .scrap-card.locked { opacity: 0.6; background: #F4E9D8; }
-  .scrap-date { font-size: 11px; font-weight: 800; color: var(--amber); text-transform: uppercase; }
+  .scrap-card.locked { opacity: 0.78; background: #F4E9D8; }
+  .scrap-date { font-size: 11px; font-weight: 800; color: #9F6226; text-transform: uppercase; }
   .scrap-title { font-size: 14px; font-weight: 800; margin: 2px 0 4px; }
   .scrap-note { font-size: 12.5px; line-height: 1.4; color: var(--plum-soft); }
   .scrap-summary {
@@ -668,6 +668,12 @@
       title: 'Sunlit Conservatory Hall',
       unlockText: 'Build Grand Corner Conservatory',
       note: 'From two cozy starter tables to a glowing sage-and-cream corner sunroom filled with laughter.'
+    },
+    {
+      id: 'grand_hall_open',
+      title: 'The Grand Corner Hall',
+      unlockText: 'Build Grand Corner Café Hall',
+      note: 'Three tall arched windows, golden afternoon sunbeams, and all the room in the world for regulars and Rocky!'
     },
     {
       id: 'streak_five',
@@ -1313,7 +1319,8 @@
   }
 
   function recalcQuota() {
-    dayQuota = Math.max(4, getTotalChairs() * 3);
+    var chairs = getTotalChairs();
+    dayQuota = chairs <= 6 ? Math.max(4, chairs * 3) : (18 + (chairs - 6));
   }
 
   // Barista (Girlfriend)
@@ -1681,6 +1688,35 @@
     }
     _tablesCacheKey = null;
 
+    // Keep placed floor decor clear of stations (e.g. starter monstera at (1,2) in the 8x8 Grand Hall!)
+    if (hall && S && S.placedDecor) {
+      var usedTiles = {};
+      for (var ud = 0; ud < S.placedDecor.length; ud++) {
+        var decU = S.placedDecor[ud];
+        if (decU.itemId !== 'wallart') usedTiles[decU.gx + ',' + decU.gy] = true;
+      }
+      for (var dm = 0; dm < S.placedDecor.length; dm++) {
+        var decM = S.placedDecor[dm];
+        if (decM.itemId === 'wallart') continue;
+        var inValid = false;
+        for (var dt = 0; dt < DECOR_TILES.length; dt++) {
+          if (DECOR_TILES[dt].gx === decM.gx && DECOR_TILES[dt].gy === decM.gy) inValid = true;
+        }
+        if (!inValid) {
+          for (var nf = 0; nf < DECOR_TILES.length; nf++) {
+            var cand = DECOR_TILES[nf];
+            var cKey = cand.gx + ',' + cand.gy;
+            if (!usedTiles[cKey]) {
+              delete usedTiles[decM.gx + ',' + decM.gy];
+              decM.gx = cand.gx; decM.gy = cand.gy;
+              usedTiles[cKey] = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+
     // Update hired helpers idle/serve positions so they stand right behind the spacious bar
     for (var hi = 0; hi < helpers.length; hi++) {
       var h = helpers[hi];
@@ -1826,7 +1862,13 @@
     if (targetPanY > maxY) targetPanY = maxY;
   }
 
-  function updateCameraMetrics() {
+  var _camKey = '';
+  function updateCameraMetrics(force) {
+    var nextKey = activeRoom + '|' + (isGrandHall() ? 'H' : 'S') + '|' +
+      W + 'x' + H + '|' + (hasExp('exp_patio') ? 1 : 0) + (hasExp('exp_wing') ? 1 : 0) + (hasExp('exp_conservatory') ? 1 : 0) +
+      '|' + camZoom.toFixed(4) + '|' + userZoom.toFixed(4) + '|' + camPanX.toFixed(2) + '|' + camPanY.toFixed(2);
+    if (!force && nextKey === _camKey) return;
+    _camKey = nextKey;
     if (activeRoom === 'office') {
       GRID_N = OFFICE_GRID_N;
       var oFitW = (W * 0.98) / OFFICE_ART.w;
@@ -1960,15 +2002,18 @@
       });
     }
     queue = [];
-    if (!early) unlockNote('first_day');
+    if (!early) {
+      unlockNote('first_day');
+      S.hearts += 5;
+    }
     saveState();
     if (activeRoom === 'cafe') document.getElementById('nightCta').style.display = 'flex';
     syncZoomDock();
     updateHud();
     var cpNight = iso(STATIONS[4].gx, STATIONS[4].gy, 34);
-    spawnSparkles(cpNight.x, cpNight.y, '#FFE28A', 16);
-    spawnFloatText(cpNight.x, cpNight.y - 18, early ? 'Closing Early!' : 'Golden Hour!', '#D98B38');
-    showToast(early ? 'Closed early! Tap the glowing laptop to shop' : 'Closing time! Tap the glowing laptop to shop');
+    spawnSparkles(cpNight.x, cpNight.y, '#FFE28A', early ? 14 : 22);
+    spawnFloatText(cpNight.x, cpNight.y - 18, early ? 'Closing Early!' : 'Shift Bonus! +5 ♥', '#D98B38');
+    showToast(early ? 'Closed early! Tap the glowing laptop to shop' : 'Closing time (+5 ♥ bonus)! Tap the glowing laptop');
     sfxChime();
   }
 
@@ -2198,7 +2243,10 @@
       }
     }
     if (servedCount === 0) {
-      if (isPlayer) showToast('Need ' + front.wants.join(' + ') + '!');
+      if (isPlayer) {
+        var niceNames = front.wants.map(function(id) { return ITEM_LABELS[id] || id; });
+        showToast('Need ' + niceNames.join(' + ') + '!');
+      }
       return false;
     }
     sfxChime();
@@ -2219,10 +2267,12 @@
       }
       serveStreak++;
       S.totalServed = (S.totalServed || 0) + 1;
-      if (serveStreak > 0 && serveStreak % 5 === 0) {
-        reward += 1;
+      if (serveStreak === 3 || (serveStreak > 0 && serveStreak % 5 === 0)) {
+        if (serveStreak % 5 === 0) {
+          reward += 1;
+          unlockNote('streak_five');
+        }
         tags.push('Streak ×' + serveStreak);
-        unlockNote('streak_five');
       }
       if (currentWeather === 'rain') unlockNote('rainy_shift');
       S.hearts += reward;
@@ -2416,6 +2466,7 @@
     if (shiba.happy > 0) shiba.happy = Math.max(0, shiba.happy - dt);
     shiba.zTimer += dt;
     if (boyfriend.talkTimer > 0) boyfriend.talkTimer = Math.max(0, boyfriend.talkTimer - dt);
+    if (boyfriend.hop > 0) boyfriend.hop = Math.max(0, boyfriend.hop - dt * 4.5);
 
     // Hired staff AI (Hana & Leo)
     if (helpers.length > 0) updateHelpers(dt);
@@ -2492,6 +2543,7 @@
     var tipAmt = (S.ownedUpgrades.indexOf('tip_jar') >= 0 ? 2 : 1) + (currentWeather === 'rain' ? 1 : 0);
     for (var s = seated.length - 1; s >= 0; s--) {
       var g = seated[s];
+      if (g.hop > 0) g.hop = Math.max(0, g.hop - dt * 4.2);
       if (!g.sitting) {
         var sdx = g.tx - g.gx, sdy = g.ty - g.gy;
         var sd = Math.hypot(sdx, sdy);
@@ -2598,7 +2650,7 @@
       p.walkPhase += dt * 7.2;
 
       // Occasionally pause right outside the doorway/storefront to admire the café!
-      if (!p.hasPaused && p.gx > 1.9 && p.gx < 2.65 && p.gy > 6.1 && Math.random() < dt * 0.65) {
+      if (!p.hasPaused && Math.abs(p.gx - ENTRANCE.gx) < 0.48 && p.gy > getRoomGridN() + 0.08 && Math.random() < dt * 0.65) {
         p.hasPaused = true;
         p.pauseTimer = 1.6 + Math.random() * 1.1;
       }
@@ -4252,13 +4304,48 @@
       }
     }
 
-    // Station Floating Bubble (Order icon or Brew Progress Ring)
+    // Station Floating Bubble (Order icon, Brew Progress Ring, & subtle needed-order guide halo!)
+    var frontReady = (phase === 'day' && queue.length > 0 && (!queue[0].stage || queue[0].stage === 'inside'));
+    if (st.id === 'counter' && frontReady) {
+      var canDeliver = false;
+      for (var cw = 0; cw < queue[0].wants.length; cw++) {
+        if (tray.indexOf(queue[0].wants[cw]) >= 0) canDeliver = true;
+      }
+      if (canDeliver) {
+        var srvP = iso(st.gx, st.gy, 60 * s);
+        var srvBob = Math.sin(clockT * 5.2) * 2.4 * s;
+        ctx.save();
+        ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.3, 1.7 * s);
+        ctx.fillStyle = '#CFE4B6';
+        drawRoundRect(ctx, srvP.x - 23 * s, srvP.y - 10 * s + srvBob, 46 * s, 17 * s, 8.5 * s);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = LINE; ctx.font = '800 ' + Math.round(9.2 * s) + 'px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Serve!', srvP.x, srvP.y + 1.8 * s + srvBob);
+        ctx.restore();
+      }
+    }
     if (st.id === 'coffee' || st.id === 'matcha' || st.id === 'pastry' || st.id === 'book') {
       var bp2 = iso(st.gx, st.gy, bubbleZ);
       var bob2 = Math.sin(clockT * 2.5 + st.gx) * 2.2 * s;
       var br = 15.5 * s;
+      var needHint = false;
+      if (frontReady && queue[0].wants.indexOf(st.id) >= 0 && tray.indexOf(st.id) < 0 && !st.brewing) {
+        var queuedAlready = (barista.pendingAction === st.id || barista.actionQueue.indexOf(st.id) >= 0);
+        if (!queuedAlready) {
+          for (var hh = 0; hh < helpers.length; hh++) {
+            if (helpers[hh].tray.indexOf(st.id) >= 0 || helpers[hh].targetStation === st.id) queuedAlready = true;
+          }
+        }
+        needHint = !queuedAlready;
+      }
       ctx.save();
-      ctx.fillStyle = st.ready ? '#FFE69E' : 'rgba(255, 252, 245, 0.94)';
+      if (needHint) {
+        var hPulse = 0.5 + 0.5 * Math.sin(clockT * 5.0);
+        ctx.strokeStyle = 'rgba(244, 186, 68, ' + (0.45 + hPulse * 0.45).toFixed(2) + ')';
+        ctx.lineWidth = Math.max(2.2, 3.0 * s);
+        ctx.beginPath(); ctx.arc(bp2.x, bp2.y + bob2, br + (3.2 + hPulse * 3.0) * s, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = st.ready ? '#FFE69E' : (needHint ? '#FFF7D8' : 'rgba(255, 252, 245, 0.94)');
       ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.5, 2 * s);
       ctx.beginPath(); ctx.arc(bp2.x, bp2.y + bob2, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       drawItemIcon(st.id, bp2.x, bp2.y + bob2, 11.5 * s);
@@ -4385,7 +4472,8 @@
       var sitH = 70 * s;
       var wantSitRight = (opts.seatIdx === 1);
       var drawnSitRight = (opts.sitFaceRight !== undefined) ? opts.sitFaceRight : false;
-      drawSpriteAt(sitKey, sx, sy + sway, sitH, {
+      var gHopY = opts.hop ? Math.sin(opts.hop * Math.PI) * 7 * s : 0;
+      drawSpriteAt(sitKey, sx, sy + sway - gHopY, sitH, {
         byHeight: true,
         flipX: (wantSitRight !== drawnSitRight),
         anchorY: 0.73 // hip/seat contact line across all 14 seated sprites
@@ -4625,7 +4713,8 @@
         var s = TILE_W / 60;
         var br = Math.sin(clockT * 2.1);
         drawShadow(bp.x, bp.y + TILE_H * 0.12, TILE_W * 0.48, TILE_H * 0.30, 0.20);
-        drawSpriteAt('boyfriend_gaming', bp.x, bp.y + TILE_H * 0.24, TILE_W * 1.18, {
+        var bfHop = boyfriend.hop ? Math.sin(boyfriend.hop * Math.PI) * 6 * s : 0;
+        drawSpriteAt('boyfriend_gaming', bp.x, bp.y + TILE_H * 0.24 - bfHop, TILE_W * 1.18, {
           anchorY: 0.90,
           scaleX: 1 - br * 0.012,
           scaleY: 1 + br * 0.018
@@ -4840,6 +4929,7 @@
               moving: g.moving, walkPhase: g.walkPhase || 0,
               sitting: g.sitting, seatIdx: g.seatIdx, isDuo: g.isDuo,
               tableGx: g.tableGx, tableGy: g.tableGy, ordered: g.ordered,
+              hop: g.hop || 0,
               coat: g.pal.coat, hair: g.pal.hair, bun: g.pal.bun
             });
           }
@@ -5065,11 +5155,12 @@
       }
     }
 
-    // Check Boyfriend gaming tap (cute quote, doesn't interrupt barista!)
+    // Check Boyfriend gaming tap (cute quote + playful bounce, doesn't interrupt barista!)
     var bfp = iso(boyfriend.gx, boyfriend.gy, 22);
     if (Math.hypot(sx - bfp.x, sy - bfp.y) < Math.max(38, TILE_W * 0.65)) {
       boyfriend.quoteIdx = (boyfriend.quoteIdx + 1) % boyfriend.quotes.length;
       boyfriend.talkTimer = 2.6;
+      boyfriend.hop = 1.0;
       sfxPop();
       spawnSparkles(bfp.x + 8, bfp.y - 18, '#BCE0E8', 6);
       return;
@@ -5102,18 +5193,30 @@
       return;
     }
 
-    // Cozy bonus tap: Seated guests share a warm remark + heart sparkles!
+    // Cozy bonus tap: Seated guests hop & share a warm remark (matched to real chair-cushion coordinates!)
     for (var sg = 0; sg < seated.length; sg++) {
       var gst = seated[sg];
       if (!gst.sitting) continue;
-      var gp = iso(gst.tableGx, gst.tableGy, 24 * hs);
-      var offX = gst.isDuo ? (gst.seatIdx === 0 ? TILE_W * 0.42 : -TILE_W * 0.42) : TILE_W * 0.36;
-      if (Math.hypot(sx - (gp.x + offX), sy - gp.y) < Math.max(30, 34 * hs)) {
+      var tpH = iso(gst.tableGx, gst.tableGy, 0);
+      var gxH, gyH;
+      if (gst.isDuo) {
+        var dwH = TILE_W * 1.54, dhH = dwH * (339 / 380);
+        var dIxH = tpH.x - dwH * 0.5, dIyH = tpH.y + TILE_H * 0.30 - dhH * 0.86;
+        gxH = dIxH + dwH * (gst.seatIdx === 0 ? 0.74 : 0.26);
+        gyH = dIyH + dhH * (gst.seatIdx === 0 ? 0.45 : 0.58) - 18 * hs;
+      } else {
+        var swH = TILE_W * 1.18, shH = swH * (340 / 339);
+        var sIxH = tpH.x + TILE_W * 0.08 - swH * 0.5, sIyH = tpH.y + TILE_H * 0.22 - shH * 0.90;
+        gxH = sIxH + swH * 0.72;
+        gyH = sIyH + shH * 0.47 - 18 * hs;
+      }
+      if (Math.hypot(sx - gxH, sy - gyH) < Math.max(28, 32 * hs)) {
         var qText = GUEST_QUOTES[guestQuoteIdx % GUEST_QUOTES.length];
         guestQuoteIdx++;
+        gst.hop = 1.0;
         sfxPop();
-        spawnSparkles(gp.x + offX, gp.y - 12, '#FFE08A', 6);
-        spawnFloatText(gp.x + offX, gp.y - 26, qText, '#7E543B');
+        spawnSparkles(gxH, gyH - 8, '#FFE08A', 6);
+        spawnFloatText(gxH, gyH - 22, qText, '#7E543B');
         return;
       }
     }
@@ -5501,8 +5604,9 @@
               else if (it.id === 'exp_wing') showToast('Reading Terrace Wing built! Check Tables tab');
               else if (it.id === 'exp_conservatory') { unlockNote('conservatory_open'); showToast('Grand Conservatory built! Check Tables tab'); }
               else if (it.id === 'exp_grand_hall') {
+                unlockNote('grand_hall_open');
                 syncCafeLayout(true);
-                updateCameraMetrics();
+                updateCameraMetrics(true);
                 showToast('Grand Corner Café Hall opened! So much room! ♥');
               }
               else if (it.id === 'exp_office') {
