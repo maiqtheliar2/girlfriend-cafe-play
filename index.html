@@ -715,6 +715,7 @@
     { id: 'exp_patio',   name: 'Sunlit Garden Patio', cost: 24, desc: 'Builds a wide honey-oak right deck (+2 spacious table spots).' },
     { id: 'exp_wing',    name: 'Reading Terrace Wing', cost: 38, desc: 'Builds a spacious front terrace deck (+2 spacious table spots).' },
     { id: 'exp_conservatory', name: 'Grand Corner Conservatory', cost: 52, requiresExp: ['exp_patio', 'exp_wing'], desc: 'Joins Patio & Wing into a sunlit glass-tiled hall (+1 roomy centerpiece spot).' },
+    { id: 'exp_grand_hall', name: 'Grand Corner Café Hall', cost: 65, requiresExp: ['exp_patio', 'exp_wing'], desc: 'Rebuilds into a vast 8×8 sunlit hall (+78% indoor space, zero crowding!).' },
     { id: 'exp_office',  name: "Manager's Office Loft", cost: 45, requiresStaff: true, desc: 'Builds a rooftop desk loft & unlocks Franchising HQ! (Hire 1 staff first.)' }
   ];
 
@@ -996,16 +997,17 @@
   var camPanX = 0, camPanY = 0, targetPanX = 0, targetPanY = 0;
   var bgCachePanX = 0, bgCachePanY = 0, bgPanSettleTimer = 0;
   var OFFICE_ART = {
-    w: 760, h: 850,
-    topX: 0.500, topY: 0.511,
-    spanX: 0.464, spanY: 0.217
+    w: 760, h: 842,
+    topX: 0.500, topY: 0.491,
+    spanX: 0.457, spanY: 0.227
   };
+  var OFFICE_GRID_N = 6;
   var OFFICE_ORIGIN = { gx: 0.0, gy: 0.0 };
   var OFFICE_DOOR = { gx: 4.92, gy: 0.0, standX: 4.92, standY: 0.48 };
-  var OFFICE_DOOR_IN = { gx: 0.65, gy: 4.45 };
+  var OFFICE_DOOR_IN = { gx: 0.68, gy: 4.95 };
   var OFFICE_DESK = {
-    gx: 2.55, gy: 2.38,
-    standX: 3.45, standY: 2.52
+    gx: 2.75, gy: 2.55,
+    standX: 3.65, standY: 2.75
   };
   var activeRoom = 'cafe'; // 'cafe' | 'office'
   var sceneFade = 0; // 0..1 warm cream crossfade during room switch
@@ -1016,17 +1018,26 @@
   var bgX = 0, bgY = 0, bgW = 390, bgH = 693;
   var nightAlpha = 0;
 
-  // Calibrated pixel-exact diamond corners inside assets/cafe_room_day.jpg (756x1344)
+  // Calibrated pixel-exact diamond corners inside assets/cafe_room_day.webp (756x1344)
   var ROOM_ART = {
     w: 756, h: 1344,
     topX: 0.499, topY: 0.506,
     spanX: 0.431, spanY: 0.1315
   };
 
+  // Calibrated pixel-exact 8x8 diamond corners inside assets/cafe_hall_day.webp (820x795)
+  var HALL_ART = {
+    w: 820, h: 795,
+    topX: 0.500, topY: 0.457,
+    spanX: 0.465, spanY: 0.248
+  };
+
   // Preload custom anime art assets
   var ASSET_PATHS = {
     room_day: 'assets/cafe_room_day.webp',
     room_night: 'assets/cafe_room_night.webp',
+    hall_day: 'assets/cafe_hall_day.webp',
+    hall_night: 'assets/cafe_hall_night.webp',
     office_day: 'assets/office_room_day.webp',
     office_night: 'assets/office_room_night.webp',
     barista: 'assets/barista.webp',
@@ -1110,6 +1121,12 @@
 
   function hasExp(id) {
     return S.ownedExpansions && S.ownedExpansions.indexOf(id) >= 0;
+  }
+  function isGrandHall() {
+    return hasExp('exp_grand_hall');
+  }
+  function getRoomGridN() {
+    return isGrandHall() ? 8 : 6;
   }
   function hasHiredStaff() {
     return S.ownedUpgrades.indexOf('staff_hana') >= 0 || S.ownedUpgrades.indexOf('staff_leo') >= 0;
@@ -1196,10 +1213,16 @@
     { id: 'shiba',   label: 'Rocky',   gx: 3.95, gy: 2.30, standX: 3.35, standY: 2.25, brewTime: 0 }
   ];
 
-  // Sidewalk & entrance geometry (expands cleanly around spacious Patio, Wing & Conservatory!)
+  // Sidewalk & entrance geometry (expands cleanly around spacious Patio, Wing, Conservatory & 8x8 Grand Hall!)
   function getSidewalkBounds() {
     var hasRight = hasExp('exp_patio') || hasExp('exp_conservatory');
     var hasFront = hasExp('exp_wing') || hasExp('exp_conservatory');
+    if (isGrandHall()) {
+      return {
+        maxX: hasRight ? 12.75 : 9.85,
+        maxY: hasFront ? 12.50 : 9.80
+      };
+    }
     return {
       maxX: hasRight ? 10.60 : 7.80,
       maxY: hasFront ? 10.30 : 7.75
@@ -1214,6 +1237,22 @@
   // Entrance threshold right at the front-left wooden doorway step
   var ENTRANCE = { gx: 2.25, gy: 6.18 };
   function getQueueTarget(qIdx) {
+    if (isGrandHall()) {
+      if (qIdx === 0) return { gx: 2.55, gy: 4.95 };
+      if (qIdx === 1) return { gx: 2.55, gy: 5.75 };
+      if (qIdx === 2) return { gx: 2.52, gy: 6.55 };
+      if (qIdx === 3) return { gx: 2.48, gy: 7.35 };
+      if (hasExp('exp_wing')) {
+        if (qIdx === 4) return { gx: 2.50, gy: 8.70 };
+        if (qIdx === 5) return { gx: 2.50, gy: 9.48 };
+        if (qIdx === 6) return { gx: 2.65, gy: 10.35 };
+        if (qIdx === 7) return { gx: 3.30, gy: 11.25 };
+        return { gx: Math.min(7.20, 3.30 + (qIdx - 7) * 0.66), gy: 11.32 };
+      }
+      if (qIdx === 4) return { gx: 2.55, gy: 8.65 };
+      if (qIdx === 5) return { gx: 3.22, gy: 8.88 };
+      return { gx: Math.min(7.00, 3.22 + (qIdx - 5) * 0.64), gy: 8.95 };
+    }
     if (qIdx === 0) return { gx: 2.15, gy: 4.18 };
     if (qIdx === 1) return { gx: 2.15, gy: 4.86 };
     if (qIdx === 2) return { gx: 2.02, gy: 5.46 };
@@ -1342,17 +1381,22 @@
   var helpers = [];
   function syncHelpers() {
     var want = [];
+    var hallStaff = isGrandHall();
     if (S.ownedUpgrades.indexOf('staff_hana') >= 0) {
       want.push({
         id: 'hana', name: 'Hana', sprite: 'staff_hana', faceRight: true,
-        apronCol: '#6F8E5B', idleX: 1.38, idleY: 2.38, serveX: 1.78, serveY: 2.34,
+        apronCol: '#6F8E5B',
+        idleX: hallStaff ? 1.75 : 1.38, idleY: hallStaff ? 2.95 : 2.38,
+        serveX: hallStaff ? 2.15 : 1.78, serveY: hallStaff ? 3.00 : 2.34,
         focus: ['coffee', 'matcha', 'pastry', 'book']
       });
     }
     if (S.ownedUpgrades.indexOf('staff_leo') >= 0) {
       want.push({
         id: 'leo', name: 'Leo', sprite: 'staff_leo', faceRight: true,
-        apronCol: '#9B6549', idleX: 3.62, idleY: 2.14, serveX: 3.12, serveY: 2.28,
+        apronCol: '#9B6549',
+        idleX: hallStaff ? 4.05 : 3.62, idleY: hallStaff ? 2.85 : 2.14,
+        serveX: hallStaff ? 3.45 : 3.12, serveY: hallStaff ? 3.00 : 2.28,
         focus: ['pastry', 'book', 'coffee', 'matcha']
       });
     }
@@ -1553,6 +1597,129 @@
     { gx: 2.9, gy: 0.1, side: 'right' }
   ];
 
+  // Dynamic room layout switching cleanly between starter 6x6 cozy café & spacious 8x8 Grand Corner Café Hall
+  var _lastLayoutHall = null;
+  function syncCafeLayout(forceMoveBarista) {
+    var hall = isGrandHall();
+    GRID_N = activeRoom === 'office' ? OFFICE_GRID_N : (hall ? 8 : 6);
+    if (_lastLayoutHall === hall && !forceMoveBarista) return;
+    _lastLayoutHall = hall;
+
+    var stMap = hall ? {
+      coffee:  { gx: 1.65, gy: 0.72, standX: 1.65, standY: 1.58 },
+      matcha:  { gx: 3.80, gy: 0.72, standX: 3.80, standY: 1.58 },
+      pastry:  { gx: 0.80, gy: 2.15, standX: 1.62, standY: 2.25 },
+      book:    { gx: 7.30, gy: 2.55, standX: 6.45, standY: 2.75 },
+      counter: { gx: 2.75, gy: 3.95, standX: 2.75, standY: 3.05 },
+      shiba:   { gx: 5.25, gy: 2.55, standX: 4.55, standY: 2.55 }
+    } : {
+      coffee:  { gx: 1.65, gy: 0.62, standX: 1.65, standY: 1.48 },
+      matcha:  { gx: 3.30, gy: 0.62, standX: 3.30, standY: 1.48 },
+      pastry:  { gx: 0.68, gy: 1.65, standX: 1.48, standY: 1.80 },
+      book:    { gx: 5.72, gy: 2.30, standX: 4.98, standY: 2.48 },
+      counter: { gx: 2.35, gy: 3.15, standX: 2.45, standY: 2.32 },
+      shiba:   { gx: 3.95, gy: 2.30, standX: 3.35, standY: 2.25 }
+    };
+    for (var si = 0; si < STATIONS.length; si++) {
+      var cfg = stMap[STATIONS[si].id];
+      if (cfg) {
+        STATIONS[si].gx = cfg.gx; STATIONS[si].gy = cfg.gy;
+        STATIONS[si].standX = cfg.standX; STATIONS[si].standY = cfg.standY;
+      }
+    }
+
+    if (hall) {
+      OFFICE_DOOR.gx = 6.55; OFFICE_DOOR.gy = 0.0; OFFICE_DOOR.standX = 6.55; OFFICE_DOOR.standY = 0.72;
+      ENTRANCE.gx = 2.55; ENTRANCE.gy = 8.18;
+      boyfriend.gx = 0.85; boyfriend.gy = 5.05;
+      BASE_TABLES[0].gx = 4.45; BASE_TABLES[0].gy = 6.20;
+      BASE_TABLES[1].gx = 6.40; BASE_TABLES[1].gy = 4.95;
+      var etH = {
+        tbl_patio1: [9.65, 2.05], tbl_patio2: [9.65, 5.45],
+        tbl_wing1: [4.75, 9.45], tbl_wing2: [6.75, 9.45], tbl_lounge: [9.65, 9.45]
+      };
+      for (var ei = 0; ei < EXTRA_TABLES.length; ei++) {
+        var eh = etH[EXTRA_TABLES[ei].id];
+        if (eh) { EXTRA_TABLES[ei].gx = eh[0]; EXTRA_TABLES[ei].gy = eh[1]; }
+      }
+      DECOR_TILES = [
+        { gx: 1, gy: 3 }, { gx: 1, gy: 6 }, { gx: 2, gy: 2 }, { gx: 3, gy: 5 },
+        { gx: 4, gy: 4 }, { gx: 5, gy: 3 }, { gx: 5, gy: 7 }, { gx: 6, gy: 1 },
+        { gx: 6, gy: 6 }, { gx: 7, gy: 4 }
+      ];
+      WALL_SLOTS = [
+        { gx: 0.1, gy: 4.1, side: 'left' },
+        { gx: 5.35, gy: 0.1, side: 'right' }
+      ];
+    } else {
+      OFFICE_DOOR.gx = 4.92; OFFICE_DOOR.gy = 0.0; OFFICE_DOOR.standX = 4.92; OFFICE_DOOR.standY = 0.48;
+      ENTRANCE.gx = 2.25; ENTRANCE.gy = 6.18;
+      boyfriend.gx = 0.68; boyfriend.gy = 3.65;
+      BASE_TABLES[0].gx = 3.30; BASE_TABLES[0].gy = 4.95;
+      BASE_TABLES[1].gx = 5.02; BASE_TABLES[1].gy = 3.65;
+      var etS = {
+        tbl_patio1: [7.65, 1.55], tbl_patio2: [7.65, 4.35],
+        tbl_wing1: [3.95, 7.50], tbl_wing2: [5.95, 7.50], tbl_lounge: [7.95, 7.40]
+      };
+      for (var ej = 0; ej < EXTRA_TABLES.length; ej++) {
+        var es = etS[EXTRA_TABLES[ej].id];
+        if (es) { EXTRA_TABLES[ej].gx = es[0]; EXTRA_TABLES[ej].gy = es[1]; }
+      }
+      DECOR_TILES = [
+        { gx: 1, gy: 2 }, { gx: 1, gy: 3 }, { gx: 2, gy: 2 },
+        { gx: 2, gy: 4 }, { gx: 3, gy: 3 }, { gx: 4, gy: 2 },
+        { gx: 4, gy: 4 }, { gx: 3, gy: 1 }
+      ];
+      WALL_SLOTS = [
+        { gx: 0.1, gy: 3.1, side: 'left' },
+        { gx: 2.9, gy: 0.1, side: 'right' }
+      ];
+    }
+    _tablesCacheKey = null;
+
+    // Update hired helpers idle/serve positions so they stand right behind the spacious bar
+    for (var hi = 0; hi < helpers.length; hi++) {
+      var h = helpers[hi];
+      if (h.id === 'hana') {
+        h.idleX = hall ? 1.75 : 1.38; h.idleY = hall ? 2.95 : 2.38;
+        h.serveX = hall ? 2.15 : 1.78; h.serveY = hall ? 3.00 : 2.34;
+      } else if (h.id === 'leo') {
+        h.idleX = hall ? 4.05 : 3.62; h.idleY = hall ? 2.85 : 2.14;
+        h.serveX = hall ? 3.45 : 3.12; h.serveY = hall ? 3.00 : 2.28;
+      }
+      h.gx = h.idleX; h.gy = h.idleY; h.tx = h.idleX; h.ty = h.idleY;
+    }
+
+    if (activeRoom === 'cafe' && forceMoveBarista) {
+      var ctr = STATIONS[4];
+      barista.gx = ctr.standX; barista.gy = ctr.standY;
+      barista.tx = ctr.standX; barista.ty = ctr.standY;
+    } else if (activeRoom === 'cafe' && hall) {
+      var ctrH = STATIONS[4];
+      barista.gx = ctrH.standX; barista.gy = ctrH.standY;
+      barista.tx = ctrH.standX; barista.ty = ctrH.standY;
+    }
+    var actTbls = getActiveTables();
+    for (var sg = 0; sg < seated.length; sg++) {
+      var gg = seated[sg];
+      for (var ti = 0; ti < actTbls.length; ti++) {
+        if (actTbls[ti].id === gg.tableId) {
+          var isDuoG = getTableSeats(actTbls[ti]) >= 2;
+          var sOffGx = isDuoG ? (gg.seatIdx === 0 ? 0.34 : -0.34) : 0.34;
+          var sOffGy = isDuoG ? (gg.seatIdx === 0 ? -0.34 : 0.34) : -0.34;
+          gg.tableGx = actTbls[ti].gx;
+          gg.tableGy = actTbls[ti].gy;
+          gg.isDuo = isDuoG;
+          gg.gx = actTbls[ti].gx + sOffGx;
+          gg.gy = actTbls[ti].gy + sOffGy;
+          gg.tx = gg.gx; gg.ty = gg.gy;
+        }
+      }
+    }
+    bgCacheKey = '';
+  }
+  syncCafeLayout(false);
+
   // ==========================================================
   // HELPERS
   // ==========================================================
@@ -1657,6 +1824,7 @@
 
   function updateCameraMetrics() {
     if (activeRoom === 'office') {
+      GRID_N = OFFICE_GRID_N;
       var oFitW = (W * 0.98) / OFFICE_ART.w;
       var oFitH = (H * 0.58) / OFFICE_ART.h;
       var oScale = Math.min(oFitW, oFitH) * userZoom;
@@ -1667,12 +1835,31 @@
       bgY = H * 0.50 - oh * 0.50 + camPanY;
       ORIGIN_X = bgX + OFFICE_ART.topX * ow;
       ORIGIN_Y = bgY + OFFICE_ART.topY * oh;
-      TILE_W = (2 * OFFICE_ART.spanX * ow) / GRID_N;
-      TILE_H = (2 * OFFICE_ART.spanY * oh) / GRID_N;
+      TILE_W = (2 * OFFICE_ART.spanX * ow) / OFFICE_GRID_N;
+      TILE_H = (2 * OFFICE_ART.spanY * oh) / OFFICE_GRID_N;
       return;
     }
+    var hall = isGrandHall();
+    GRID_N = hall ? 8 : 6;
     var hasRight = hasExp('exp_patio') || hasExp('exp_conservatory');
     var hasFront = hasExp('exp_wing') || hasExp('exp_conservatory');
+    if (hall) {
+      var hZoom = 1.00;
+      if (hasRight && hasFront) hZoom = 0.76;
+      else if (hasRight || hasFront) hZoom = 0.86;
+      var hFitW = (W * 1.04) / HALL_ART.w;
+      var hFitH = (H * 0.68) / HALL_ART.h;
+      var hScale = Math.min(hFitW, hFitH) * hZoom * camZoom * userZoom;
+      bgW = HALL_ART.w * hScale;
+      bgH = HALL_ART.h * hScale;
+      bgX = (W - bgW) * 0.5 - (hasRight ? bgW * 0.08 : 0) + camPanX;
+      bgY = H * (hasFront ? 0.435 : 0.465) - bgH * 0.50 + camPanY;
+      ORIGIN_X = bgX + HALL_ART.topX * bgW;
+      ORIGIN_Y = bgY + HALL_ART.topY * bgH;
+      TILE_W = (2 * HALL_ART.spanX * bgW) / GRID_N;
+      TILE_H = (2 * HALL_ART.spanY * bgH) / GRID_N;
+      return;
+    }
     var expZoom = 1.06;
     if (hasRight && hasFront) expZoom = 0.91;
     else if (hasRight) expZoom = 0.95;
@@ -2241,7 +2428,8 @@
       var c = queue[q];
       if (!c.stage) c.stage = 'inside';
       var qt;
-      if (c.stage === 'wait' && q < 3) {
+      var maxInQ = isGrandHall() ? 4 : 3;
+      if (c.stage === 'wait' && q < maxInQ) {
         c.stage = 'door';
       }
       if (c.stage === 'side') {
@@ -2251,7 +2439,7 @@
       } else if (c.stage === 'wait') {
         qt = getQueueTarget(q);
       } else if (c.stage === 'door') {
-        qt = { gx: ENTRANCE.gx, gy: 5.88 };
+        qt = { gx: ENTRANCE.gx, gy: getRoomGridN() - 0.14 };
       } else {
         qt = getQueueTarget(q);
       }
@@ -2270,7 +2458,7 @@
       } else {
         c.moving = false;
         if (c.stage === 'side') c.stage = 'front';
-        else if (c.stage === 'front') c.stage = (q >= 3) ? 'wait' : 'door';
+        else if (c.stage === 'front') c.stage = (q >= maxInQ) ? 'wait' : 'door';
         else if (c.stage === 'door') c.stage = 'inside';
         else c.facingRight = true;
       }
@@ -2679,8 +2867,9 @@
     var n = nightAlpha;
     var curbH = Math.max(6, TILE_H * 0.28);
 
+    var rmE = getRoomGridN() - 0.05;
     // 1. Continuous L-shaped Cobblestone Avenue filling below the café's front edges
-    var rBackL = streetIso(-14, 5.95), rCorner = streetIso(5.95, 5.95), rBackR = streetIso(5.95, -14);
+    var rBackL = streetIso(-14, rmE), rCorner = streetIso(rmE, rmE), rBackR = streetIso(rmE, -14);
     var rRightFar = streetIso(34, -14), rLeftFar = streetIso(-14, 34);
     ctx.save();
     var roadGrad = ctx.createLinearGradient(0, rCorner.y - 40 * s, 0, H);
@@ -2807,7 +2996,7 @@
     ctx.restore(); // end road clip
 
     // 2. Sidewalk L-shaped beveled stone curb & sunlit flagstone slab
-    var sb0 = streetIso(-9, 5.95), sb1 = streetIso(5.95, 5.95), sb2 = streetIso(5.95, -9);
+    var sb0 = streetIso(-9, rmE), sb1 = streetIso(rmE, rmE), sb2 = streetIso(rmE, -9);
     var sb3 = streetIso(sw.maxX, -9), sb4 = streetIso(sw.maxX, sw.maxY), sb5 = streetIso(-9, sw.maxY);
 
     // Subtle sunlit garden hedge border peeking naturally ABOVE the far-left & far-right sidewalk edges
@@ -2816,10 +3005,10 @@
     var hColA = lerpHex('#849E6A', '#435443', n);
     var hColB = lerpHex('#9EB47A', '#52654D', n);
     for (var hg = -0.3; hg >= -4.2; hg -= 0.58) {
-      var hpL = streetIso(hg, 5.98);
+      var hpL = streetIso(hg, rmE + 0.03);
       ctx.fillStyle = (Math.abs(Math.round(hg * 2)) % 2 === 0) ? hColA : hColB;
       ctx.beginPath(); ctx.arc(hpL.x, hpL.y - 7 * s, 11 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      var hpR = streetIso(5.98, hg);
+      var hpR = streetIso(rmE + 0.03, hg);
       ctx.beginPath(); ctx.arc(hpR.x, hpR.y - 7 * s, 11 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
     ctx.restore();
@@ -2860,11 +3049,11 @@
     ctx.strokeStyle = n > 0.5 ? 'rgba(42, 26, 30, 0.24)' : 'rgba(130, 92, 68, 0.18)';
     ctx.lineWidth = Math.max(0.9, 1.1 * s);
     for (var fx = -4; fx <= sw.maxX + 0.5; fx += 0.9) {
-      var fa = streetIso(fx, 5.95), fb = streetIso(fx, sw.maxY);
+      var fa = streetIso(fx, rmE), fb = streetIso(fx, sw.maxY);
       ctx.beginPath(); ctx.moveTo(fa.x, fa.y); ctx.lineTo(fb.x, fb.y); ctx.stroke();
     }
     for (var fy = -4; fy <= sw.maxY + 0.5; fy += 0.9) {
-      var fc = streetIso(5.95, fy), fd = streetIso(sw.maxX, fy);
+      var fc = streetIso(rmE, fy), fd = streetIso(sw.maxX, fy);
       ctx.beginPath(); ctx.moveTo(fc.x, fc.y); ctx.lineTo(fd.x, fd.y); ctx.stroke();
     }
     // Inner sidewalk curb bevel groove
@@ -2912,11 +3101,13 @@
     var trimH = drop * 0.68;
 
     // Warm golden doorway light spill & street lamp pool on the sidewalk (underneath pedestrians' feet!)
+    var rn = getRoomGridN();
+    var dxE = ENTRANCE.gx;
     if (S.lightsOn) {
       var swP = getSidewalkBounds();
       var hasRightP = hasExp('exp_patio') || hasExp('exp_conservatory');
       var lampGx = swP.maxX - 0.24;
-      var lampGy = hasRightP ? 5.65 : 4.45;
+      var lampGy = hasRightP ? (rn - 0.35) : (rn - 1.55);
       var lp = streetIso(lampGx, lampGy);
       var lPulse = 0.90 + Math.sin(clockT * 2.1) * 0.10;
       ctx.save();
@@ -2930,8 +3121,8 @@
     }
     if (S.lightsOn && n > 0.06) {
       ctx.save();
-      var sp0 = iso(1.78, 6.02, -drop * 0.12), sp1 = iso(2.72, 6.02, -drop * 0.12);
-      var sp2 = streetIso(3.05, 7.38), sp3 = streetIso(1.45, 7.38);
+      var sp0 = iso(dxE - 0.47, rn + 0.02, -drop * 0.12), sp1 = iso(dxE + 0.47, rn + 0.02, -drop * 0.12);
+      var sp2 = streetIso(dxE + 0.80, rn + 1.38), sp3 = streetIso(dxE - 0.80, rn + 1.38);
       var lGrad = ctx.createLinearGradient((sp0.x + sp1.x) * 0.5, sp0.y, (sp2.x + sp3.x) * 0.5, sp2.y);
       lGrad.addColorStop(0, 'rgba(255, 228, 152, ' + (0.46 * n).toFixed(3) + ')');
       lGrad.addColorStop(1, 'rgba(255, 210, 118, 0)');
@@ -2982,16 +3173,16 @@
     var frontCol = lerpHex('#C8856B', '#6A4744', n);
     var sideCol  = lerpHex('#B3725B', '#583A39', n);
     var bLine = 'rgba(89, 52, 54, 0.34)';
-    drawBrickRun(0.02, 6.02, 1.72, 6.02, frontCol, bLine);
+    drawBrickRun(0.02, rn + 0.02, dxE - 0.53, rn + 0.02, frontCol, bLine);
     if (!hasExp('exp_wing')) {
-      drawBrickRun(2.78, 6.02, 5.98, 6.02, frontCol, bLine);
+      drawBrickRun(dxE + 0.53, rn + 0.02, rn - 0.02, rn + 0.02, frontCol, bLine);
     } else {
-      drawBrickRun(2.78, 6.02, 3.16, 6.02, frontCol, bLine);
+      drawBrickRun(dxE + 0.53, rn + 0.02, isGrandHall() ? 3.25 : 3.16, rn + 0.02, frontCol, bLine);
     }
     if (!hasExp('exp_patio')) {
-      drawBrickRun(6.02, 5.98, 6.02, 0.02, sideCol, bLine);
+      drawBrickRun(rn + 0.02, rn - 0.02, rn + 0.02, 0.02, sideCol, bLine);
     } else if (!hasExp('exp_conservatory')) {
-      drawBrickRun(6.02, 5.98, 6.02, 5.64, sideCol, bLine);
+      drawBrickRun(rn + 0.02, rn - 0.02, rn + 0.02, rn - 0.36, sideCol, bLine);
     }
   }
 
@@ -3351,8 +3542,9 @@
     drawStreetGround();
 
     var wallH = TILE_H * 4.5;
-    var roomDay = getSprite('room_day');
-    var roomNight = getSprite('room_night');
+    var hall = isGrandHall();
+    var roomDay = getSprite(hall ? 'hall_day' : 'room_day') || getSprite('room_day');
+    var roomNight = getSprite(hall ? 'hall_night' : 'room_night') || getSprite('room_night');
     if (roomDay) {
       ctx.drawImage(roomDay, bgX, bgY, bgW, bgH);
       if (nightAlpha > 0.01 && roomNight) {
@@ -3373,14 +3565,22 @@
       drawFairyLights(wallH - 6);
     }
 
-    if (hasExp('exp_patio'))        drawExpansionDeck(6.0, 0.25, 9.05, 5.75, 'patio');
-    if (hasExp('exp_wing'))         drawExpansionDeck(2.95, 6.0, 6.95, 8.75, 'wing');
-    if (hasExp('exp_conservatory')) drawExpansionDeck(6.0, 5.75, 9.05, 8.75, 'conservatory');
+    if (hall) {
+      if (hasExp('exp_patio'))        drawExpansionDeck(8.0, 0.25, 11.15, 7.75, 'patio');
+      if (hasExp('exp_wing'))         drawExpansionDeck(3.25, 8.0, 7.95, 10.95, 'wing');
+      if (hasExp('exp_conservatory')) drawExpansionDeck(8.0, 7.75, 11.15, 10.95, 'conservatory');
+    } else {
+      if (hasExp('exp_patio'))        drawExpansionDeck(6.0, 0.25, 9.05, 5.75, 'patio');
+      if (hasExp('exp_wing'))         drawExpansionDeck(2.95, 6.0, 6.95, 8.75, 'wing');
+      if (hasExp('exp_conservatory')) drawExpansionDeck(6.0, 5.75, 9.05, 8.75, 'conservatory');
+    }
 
     drawStorefrontFoundation();
 
     // Open front-left doorway step & Welcome Mat
-    var st0 = iso(1.75, 5.98, 0), st1 = iso(2.75, 5.98, 0), st2 = iso(2.75, 6.26, 0), st3 = iso(1.75, 6.26, 0);
+    var rnD = getRoomGridN();
+    var dxD = ENTRANCE.gx;
+    var st0 = iso(dxD - 0.50, rnD - 0.02, 0), st1 = iso(dxD + 0.50, rnD - 0.02, 0), st2 = iso(dxD + 0.50, rnD + 0.26, 0), st3 = iso(dxD - 0.50, rnD + 0.26, 0);
     ctx.save();
     ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.3, TILE_W * 0.025); ctx.lineJoin = 'round';
     var stepH = Math.max(6, TILE_H * 0.34);
@@ -3391,17 +3591,17 @@
     ctx.fillStyle = nightAlpha > 0.5 ? '#9B6F57' : '#DEB081';
     ctx.beginPath(); ctx.moveTo(st0.x, st0.y); ctx.lineTo(st1.x, st1.y); ctx.lineTo(st2.x, st2.y); ctx.lineTo(st3.x, st3.y); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-    var m0 = iso(1.78, 5.28, 0), m1 = iso(2.72, 5.28, 0), m2 = iso(2.72, 5.92, 0), m3 = iso(1.78, 5.92, 0);
+    var m0 = iso(dxD - 0.47, rnD - 0.72, 0), m1 = iso(dxD + 0.47, rnD - 0.72, 0), m2 = iso(dxD + 0.47, rnD - 0.08, 0), m3 = iso(dxD - 0.47, rnD - 0.08, 0);
     ctx.fillStyle = nightAlpha > 0.5 ? '#8F5948' : '#C27E5B';
     ctx.beginPath();
     ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.lineTo(m3.x, m3.y);
     ctx.closePath(); ctx.fill(); ctx.stroke();
-    var mi0 = iso(1.90, 5.38, 0), mi1 = iso(2.60, 5.38, 0), mi2 = iso(2.60, 5.82, 0), mi3 = iso(1.90, 5.82, 0);
+    var mi0 = iso(dxD - 0.35, rnD - 0.62, 0), mi1 = iso(dxD + 0.35, rnD - 0.62, 0), mi2 = iso(dxD + 0.35, rnD - 0.18, 0), mi3 = iso(dxD - 0.35, rnD - 0.18, 0);
     ctx.strokeStyle = 'rgba(255, 244, 222, 0.72)'; ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(mi0.x, mi0.y); ctx.lineTo(mi1.x, mi1.y); ctx.lineTo(mi2.x, mi2.y); ctx.lineTo(mi3.x, mi3.y);
     ctx.closePath(); ctx.stroke();
-    var arL = iso(2.12, 5.66, 0), arTip = iso(2.25, 5.44, 0), arR = iso(2.38, 5.66, 0);
+    var arL = iso(dxD - 0.13, rnD - 0.34, 0), arTip = iso(dxD, rnD - 0.56, 0), arR = iso(dxD + 0.13, rnD - 0.34, 0);
     ctx.strokeStyle = 'rgba(255, 247, 230, 0.78)'; ctx.lineWidth = Math.max(1.4, TILE_W * 0.025); ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(arL.x, arL.y); ctx.lineTo(arTip.x, arTip.y); ctx.lineTo(arR.x, arR.y); ctx.stroke();
     ctx.restore();
@@ -3434,9 +3634,10 @@
   }
 
   function drawRoom() {
-    var rDay = !!getSprite('room_day');
-    var rNight = !!getSprite('room_night');
-    var key = activeRoom + '|' + W + 'x' + H + '@' + DPR +
+    var hall = isGrandHall();
+    var rDay = !!getSprite(hall ? 'hall_day' : 'room_day');
+    var rNight = !!getSprite(hall ? 'hall_night' : 'room_night');
+    var key = activeRoom + '|' + (hall ? 'H' : 'S') + '|' + W + 'x' + H + '@' + DPR +
       '|z' + Math.round(camZoom * userZoom * 100) +
       '|px' + Math.round(camPanX) + '|py' + Math.round(camPanY) +
       '|n' + Math.round(nightAlpha * 24) +
@@ -3462,7 +3663,10 @@
     if (rDay) {
       if (S.lightsOn) {
         var glowMul = 0.28 + nightAlpha * 0.62;
-        var bulbs = [
+        var bulbs = hall ? [
+          [0.068, 0.268, 0.034], [0.142, 0.228, 0.032], [0.222, 0.194, 0.034],
+          [0.295, 0.168, 0.032], [0.375, 0.132, 0.034], [0.445, 0.092, 0.034]
+        ] : [
           [0.105, 0.405, 0.042], [0.145, 0.390, 0.036], [0.185, 0.370, 0.036],
           [0.245, 0.335, 0.036], [0.295, 0.310, 0.036], [0.355, 0.290, 0.036],
           [0.415, 0.268, 0.036], [0.468, 0.258, 0.036]
@@ -3478,7 +3682,12 @@
           );
         }
         var pPulse = 0.9 + Math.sin(clockT * 1.9) * 0.1;
-        drawGlow(bgX + 0.559 * bgW, bgY + 0.352 * bgH, 0.11 * bgW, 'rgba(255, 236, 172, 0.9)', glowMul * pPulse * 0.65);
+        if (hall) {
+          drawGlow(bgX + 0.579 * bgW, bgY + 0.205 * bgH, 0.095 * bgW, 'rgba(255, 236, 172, 0.92)', glowMul * pPulse * 0.65);
+          drawGlow(bgX + 0.740 * bgW, bgY + 0.285 * bgH, 0.095 * bgW, 'rgba(255, 236, 172, 0.92)', glowMul * pPulse * 0.65);
+        } else {
+          drawGlow(bgX + 0.559 * bgW, bgY + 0.352 * bgH, 0.11 * bgW, 'rgba(255, 236, 172, 0.9)', glowMul * pPulse * 0.65);
+        }
       } else if (nightAlpha > 0.2) {
         ctx.save();
         ctx.fillStyle = 'rgba(42, 28, 44, ' + (0.28 * nightAlpha) + ')';
@@ -3664,8 +3873,8 @@
     }
 
     // Cozy woven exit doormat along the front-left threshold back to the café
-    var m0 = iso(0.18, 3.92, 0), m1 = iso(0.96, 3.92, 0);
-    var m2 = iso(0.96, 4.92, 0), m3 = iso(0.18, 4.92, 0);
+    var m0 = iso(0.22, 4.42, 0), m1 = iso(1.02, 4.42, 0);
+    var m2 = iso(1.02, 5.42, 0), m3 = iso(0.22, 5.42, 0);
     ctx.save();
     ctx.fillStyle = n > 0.5 ? '#8F5948' : '#C27E5B';
     ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.2, 1.6 * s);
@@ -3771,25 +3980,17 @@
     var n = nightAlpha;
 
     ctx.save();
-    // 1. Animated warm fairy lights & hanging pendant lamp synced to S.lightsOn & nightAlpha
+    // 1. Warm brass-and-opal-glass ceiling dome lamp glow synced to S.lightsOn & nightAlpha
     if (S.lightsOn) {
-      var gm = 0.28 + n * 0.62;
-      var oBulbs = [
-        [0.165, 0.325, 0.045], [0.220, 0.255, 0.040], [0.285, 0.210, 0.040],
-        [0.340, 0.162, 0.040], [0.405, 0.135, 0.040], [0.460, 0.105, 0.040]
-      ];
-      for (var bi = 0; bi < oBulbs.length; bi++) {
-        var bp = 0.8 + Math.sin(clockT * 2.5 + bi * 1.1) * 0.2;
-        drawGlow(rr.x + oBulbs[bi][0] * rr.w, rr.y + oBulbs[bi][1] * rr.h, oBulbs[bi][2] * rr.w, 'rgba(255, 240, 178, 0.95)', gm * bp * 0.55);
-      }
+      var gm = 0.26 + n * 0.64;
       var pp = 0.9 + Math.sin(clockT * 1.8) * 0.1;
-      drawGlow(rr.x + 0.562 * rr.w, rr.y + 0.242 * rr.h, 0.115 * rr.w, 'rgba(255, 236, 172, 0.95)', gm * pp * 0.65);
+      drawGlow(rr.x + 0.500 * rr.w, rr.y + 0.242 * rr.h, 0.135 * rr.w, 'rgba(255, 236, 172, 0.95)', gm * pp * 0.72);
     }
 
-    // 2. Live colored franchise pins perched directly onto the painted wood-framed corkboard!
+    // 2. Live colored franchise pins perched cleanly onto the horizontal corkboard & map doodle!
     var openCount = getOpenBranchIds().length;
     var pinCols = ['#E47F7B', '#7E9A68', '#E59A4B', '#7CA0B2'];
-    var pinSpots = [[0.768, 0.425], [0.808, 0.455], [0.856, 0.435], [0.888, 0.482]];
+    var pinSpots = [[0.768, 0.332], [0.818, 0.378], [0.858, 0.460], [0.892, 0.408]];
     ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.2, 1.5 * s);
     for (var pi = 0; pi < openCount && pi < pinSpots.length; pi++) {
       var px = rr.x + pinSpots[pi][0] * rr.w;
@@ -4302,17 +4503,17 @@
       oList.push({
         depth: -10,
         fn: function() {
-          var rp = iso(3.25, 3.50, 0);
-          drawSpriteAt('prop_rug_round', rp.x, rp.y, TILE_W * 2.15, { anchorY: 0.5 });
+          var rp = iso(3.15, 3.25, 0);
+          drawSpriteAt('prop_rug_round', rp.x, rp.y, TILE_W * 2.25, { anchorY: 0.5 });
         }
       });
       var offProps = [
-        { key: 'prop_olive_tree',    lx: 0.80, ly: 0.90, w: 0.94, aY: 0.95 },
-        { key: 'prop_lavender_pot',  lx: 5.15, ly: 0.92, w: 0.60, aY: 0.95 },
-        { key: 'prop_record_player', lx: 0.86, ly: 3.25, w: 0.96, aY: 0.92 },
-        { key: 'prop_office_desk',   lx: 2.55, ly: 2.38, w: 1.56, aY: 0.90, glowCool: true },
-        { key: 'decor_lamp',         lx: 5.26, ly: 3.35, w: 0.54, aY: 0.95, glowWarm: true },
-        { key: 'decor_armchair',     lx: 4.55, ly: 4.18, w: 1.18, aY: 0.92 }
+        { key: 'prop_lavender_pot',  lx: 2.45, ly: 0.68, w: 0.58, aY: 0.95 },
+        { key: 'prop_record_player', lx: 3.85, ly: 0.68, w: 0.92, aY: 0.92 },
+        { key: 'prop_olive_tree',    lx: 5.36, ly: 1.04, w: 0.94, aY: 0.95 },
+        { key: 'prop_office_desk',   lx: 2.75, ly: 2.55, w: 1.56, aY: 0.90, glowCool: true },
+        { key: 'decor_lamp',         lx: 5.26, ly: 3.05, w: 0.54, aY: 0.95, glowWarm: true },
+        { key: 'decor_armchair',     lx: 4.60, ly: 4.02, w: 1.18, aY: 0.92 }
       ];
       offProps.forEach(function(op) {
         oList.push({
@@ -4368,19 +4569,21 @@
       })(tables[tb]);
     }
 
-    // Entrance vintage menu chalkboard sign, umbrella stand & news rack beside the doorway
+    // Entrance vintage menu chalkboard sign & umbrella stand beside the doorway
+    var rnP = getRoomGridN();
+    var dxP = ENTRANCE.gx;
     drawables.push({
-      depth: 1.05 + 5.75,
+      depth: (dxP - 1.20) + (rnP - 0.25),
       fn: function() {
-        var sp = iso(1.05, 5.75, 0);
+        var sp = iso(dxP - 1.20, rnP - 0.25, 0);
         drawShadow(sp.x, sp.y + TILE_H * 0.1, TILE_W * 0.28, TILE_H * 0.18, 0.18);
         drawSpriteAt(getSprite('prop_menu_board') ? 'prop_menu_board' : 'sign_welcome', sp.x, sp.y + TILE_H * 0.18, TILE_W * 0.66, { anchorY: 0.94 });
       }
     });
     drawables.push({
-      depth: 1.50 + 5.66,
+      depth: (dxP - 0.75) + (rnP - 0.34),
       fn: function() {
-        var up = iso(1.50, 5.66, 0);
+        var up = iso(dxP - 0.75, rnP - 0.34, 0);
         drawShadow(up.x, up.y + TILE_H * 0.08, TILE_W * 0.18, TILE_H * 0.11, 0.18);
         drawSpriteAt('prop_umbrella_stand', up.x, up.y + TILE_H * 0.16, TILE_W * 0.38, { anchorY: 0.94 });
       }
@@ -4412,8 +4615,11 @@
     }
 
     // Patio, Terrace & Conservatory Planter Boxes tucked cleanly along outer railings (extra table breathing room!)
+    var hallP = isGrandHall();
+    var pEdgeX = hallP ? 10.80 : 8.70;
+    var wEdgeY = hallP ? 10.65 : 8.48;
     if (hasExp('exp_patio')) {
-      var pPts = hasExp('exp_conservatory') ? [[8.70, 0.55]] : [[8.70, 0.55], [8.70, 5.40]];
+      var pPts = hasExp('exp_conservatory') ? [[pEdgeX, 0.60]] : [[pEdgeX, 0.60], [pEdgeX, hallP ? 7.25 : 5.40]];
       pPts.forEach(function(pt) {
         drawables.push({
           depth: pt[0] + pt[1],
@@ -4426,7 +4632,7 @@
       });
     }
     if (hasExp('exp_wing')) {
-      var wPts = hasExp('exp_conservatory') ? [[3.28, 8.48]] : [[3.28, 8.48], [6.60, 8.48]];
+      var wPts = hasExp('exp_conservatory') ? [[hallP ? 3.55 : 3.28, wEdgeY]] : [[hallP ? 3.55 : 3.28, wEdgeY], [hallP ? 7.55 : 6.60, wEdgeY]];
       wPts.forEach(function(pt) {
         drawables.push({
           depth: pt[0] + pt[1],
@@ -4439,30 +4645,33 @@
       });
     }
     if (hasExp('exp_patio')) {
+      var lavY = hallP ? 3.75 : 2.95;
       drawables.push({
-        depth: 8.70 + 2.95,
+        depth: pEdgeX + lavY,
         fn: function() {
-          var pp = iso(8.70, 2.95, 0);
+          var pp = iso(pEdgeX, lavY, 0);
           drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.18, TILE_H * 0.12, 0.16);
           drawSpriteAt('prop_lavender_pot', pp.x, pp.y + TILE_H * 0.14, TILE_W * 0.44, { anchorY: 0.95 });
         }
       });
     }
     if (hasExp('exp_wing')) {
+      var wcX = hallP ? 5.50 : 4.95;
       drawables.push({
-        depth: 4.95 + 8.50,
+        depth: wcX + wEdgeY,
         fn: function() {
-          var pp = iso(4.95, 8.50, 0);
+          var pp = iso(wcX, wEdgeY, 0);
           drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.20, TILE_H * 0.12, 0.17);
           drawSpriteAt('prop_watering_can', pp.x, pp.y + TILE_H * 0.13, TILE_W * 0.48, { anchorY: 0.94 });
         }
       });
     }
     if (hasExp('exp_conservatory')) {
+      var otX = hallP ? 10.80 : 8.72;
       drawables.push({
-        depth: 8.72 + 8.48,
+        depth: otX + wEdgeY,
         fn: function() {
-          var pp = iso(8.72, 8.48, 0);
+          var pp = iso(otX, wEdgeY, 0);
           drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.28, TILE_H * 0.16, 0.18);
           drawSpriteAt('prop_olive_tree', pp.x, pp.y + TILE_H * 0.16, TILE_W * 0.64, { anchorY: 0.94 });
         }
@@ -4471,23 +4680,24 @@
 
     // Storefront exterior painted flower boxes, doorway brass lanterns, bicycle & corner street lamp
     var swB = getSidewalkBounds();
-    drawables.push({ depth: 0.90 + 6.26, fn: function() { drawFlowerBox(0.38, 6.26, 1.40, 6.26, 'front'); } });
+    var fbY = rnP + 0.26;
+    drawables.push({ depth: (dxP - 1.35) + fbY, fn: function() { drawFlowerBox(Math.max(0.38, dxP - 1.87), fbY, dxP - 0.85, fbY, 'front'); } });
     if (!hasExp('exp_wing')) {
-      drawables.push({ depth: 3.68 + 6.26, fn: function() { drawFlowerBox(3.16, 6.26, 4.20, 6.26, 'front'); } });
+      drawables.push({ depth: (dxP + 1.43) + fbY, fn: function() { drawFlowerBox(dxP + 0.91, fbY, dxP + 1.95, fbY, 'front'); } });
     }
     if (!hasExp('exp_patio')) {
-      drawables.push({ depth: 6.26 + 4.95, fn: function() { drawFlowerBox(6.26, 4.40, 6.26, 5.50, 'right'); } });
+      drawables.push({ depth: fbY + (rnP - 1.05), fn: function() { drawFlowerBox(fbY, rnP - 1.60, fbY, rnP - 0.50, 'right'); } });
     }
-    drawables.push({ depth: 1.66 + 6.18, fn: function() { drawDoorLantern(1.66, 6.18); } });
-    drawables.push({ depth: 2.84 + 6.18, fn: function() { drawDoorLantern(2.84, 6.18); } });
-    // Vintage dusty-blue bicycle parked out front (shifts cleanly past Wing/Conservatory!)
-    var bikeGx = hasExp('exp_conservatory') ? 7.45 : (hasExp('exp_wing') ? 7.65 : 4.98);
-    var bikeGy = hasExp('exp_conservatory') ? 9.18 : (hasExp('exp_wing') ? 6.60 : 6.40);
+    drawables.push({ depth: (dxP - 0.59) + (rnP + 0.18), fn: function() { drawDoorLantern(dxP - 0.59, rnP + 0.18); } });
+    drawables.push({ depth: (dxP + 0.59) + (rnP + 0.18), fn: function() { drawDoorLantern(dxP + 0.59, rnP + 0.18); } });
+    // Vintage dusty-blue bicycle parked out front (shifts cleanly past Wing/Conservatory & Grand Hall!)
+    var bikeGx = hasExp('exp_conservatory') ? (hallP ? 9.50 : 7.45) : (hasExp('exp_wing') ? (hallP ? 8.85 : 7.65) : (hallP ? 6.50 : 4.98));
+    var bikeGy = hasExp('exp_conservatory') ? (hallP ? 11.40 : 9.18) : (hasExp('exp_wing') ? (hallP ? 8.65 : 6.60) : (hallP ? 8.40 : 6.40));
     drawables.push({ depth: bikeGx + bikeGy + 0.05, fn: function() { drawVintageBicycle(bikeGx, bikeGy); } });
     // Corner wrought-iron street lamp post with hanging "CAFÉ" oval sign (synced to drawStorefrontFoundation glow!)
     var hasRightS = hasExp('exp_patio') || hasExp('exp_conservatory');
     var lampGx = swB.maxX - 0.24;
-    var lampGy = hasRightS ? 5.65 : 4.45;
+    var lampGy = hasRightS ? (rnP - 0.35) : (rnP - 1.55);
     drawables.push({ depth: lampGx + lampGy + 0.2, fn: function() { drawStreetLamp(lampGx, lampGy); } });
     // Potted terracotta monstera plant near the right sidewalk corner
     if (!hasRightS) {
@@ -4511,9 +4721,9 @@
     // Morning Mystery Parcel on the doorway welcome mat
     if (S.parcelPending && phase === 'day') {
       drawables.push({
-        depth: 2.25 + 5.65,
+        depth: ENTRANCE.gx + (getRoomGridN() - 0.35),
         fn: function() {
-          var pp = iso(2.25, 5.62, Math.abs(Math.sin(clockT * 4)) * 6);
+          var pp = iso(ENTRANCE.gx, getRoomGridN() - 0.38, Math.abs(Math.sin(clockT * 4)) * 6);
           ctx.fillStyle = '#E6B980'; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
           drawRoundRect(ctx, pp.x - 13, pp.y - 20, 26, 20, 4); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#E47F7B';
@@ -4574,7 +4784,7 @@
     var slabDrop = getSlabDrop();
     for (var q = 0; q < queue.length; q++) {
       (function(cust, isFront) {
-        var cDrop = Math.max(0, Math.min(1, (cust.gy - 5.92) / 0.36)) * slabDrop;
+        var cDrop = Math.max(0, Math.min(1, (cust.gy - (getRoomGridN() - 0.08)) / 0.36)) * slabDrop;
         var showBubble = isFront && (!cust.stage || cust.stage === 'inside');
         drawables.push({
           depth: cust.gx + cust.gy + 0.12,
@@ -4611,7 +4821,7 @@
     }
     for (var lv = 0; lv < leaving.length; lv++) {
       (function(l) {
-        var lDrop = Math.max(0, Math.min(1, (l.gy - 5.92) / 0.36)) * slabDrop;
+        var lDrop = Math.max(0, Math.min(1, (l.gy - (getRoomGridN() - 0.08)) / 0.36)) * slabDrop;
         drawables.push({
           depth: l.gx + l.gy + 0.12,
           fn: function() {
@@ -4792,7 +5002,7 @@
       var ohb = getOfficeGeometry();
       var sOff = TILE_W / 60;
       var oDoorInPt = iso(OFFICE_DOOR_IN.gx - 0.15, OFFICE_DOOR_IN.gy + 0.10, 26 * sOff);
-      var oCorkPt = { x: ohb.room.x + ohb.room.w * 0.82, y: ohb.room.y + ohb.room.h * 0.45 };
+      var oCorkPt = { x: ohb.room.x + ohb.room.w * 0.83, y: ohb.room.y + ohb.room.h * 0.40 };
       if (Math.hypot(sx - oDoorInPt.x, sy - oDoorInPt.y) < Math.max(42, 46 * sOff)) {
         returnToCafe();
         return;
@@ -4813,7 +5023,7 @@
 
     // Check Mystery Parcel tap on the welcome mat
     if (S.parcelPending && phase === 'day') {
-      var pp = iso(2.25, 5.62, 10);
+      var pp = iso(ENTRANCE.gx, getRoomGridN() - 0.38, 10);
       if (Math.hypot(sx - pp.x, sy - pp.y) < 36) {
         S.parcelPending = false;
         S.hearts += 12;
@@ -5097,8 +5307,9 @@
     document.getElementById('chairPill').className = 'pill' + (activeGuests >= totalChairs && phase === 'day' ? ' full' : '');
     document.getElementById('shopHearts').textContent = S.hearts;
     var tblCount = getActiveTables().length;
-    var tierName = hasExp('exp_conservatory') ? 'Grand Conservatory Café'
-      : (hasExp('exp_wing') ? 'Grand Terrace Café' : (hasExp('exp_patio') ? 'Garden Patio Café' : 'Cozy Nook'));
+    var tierName = isGrandHall() ? 'Grand Corner Café Hall'
+      : (hasExp('exp_conservatory') ? 'Grand Conservatory Café'
+      : (hasExp('exp_wing') ? 'Grand Terrace Café' : (hasExp('exp_patio') ? 'Garden Patio Café' : 'Cozy Nook')));
     document.getElementById('shopSummary').textContent = tierName + ' • ' + totalChairs + ' chairs • ' + tblCount + ' tables';
     document.getElementById('scrapDot').className = 'notif-dot' + (S.unreadNotes ? ' show' : '');
     var btnOff = document.getElementById('btnOffice');
@@ -5204,8 +5415,9 @@
         if (currentShopTab === 'tables') shopSprite = 'table_bistro_duo';
         else if (currentShopTab === 'expand') {
           shopSprite = it.id === 'exp_office' ? 'prop_office_desk'
+            : (it.id === 'exp_grand_hall' ? 'hall_day'
             : (it.id === 'chairs_base' ? 'chair_wood'
-            : (it.id === 'exp_conservatory' ? 'prop_olive_tree' : 'patio_planter'));
+            : (it.id === 'exp_conservatory' ? 'prop_olive_tree' : 'patio_planter')));
         } else if (currentShopTab === 'decor') {
           var decorSprMap = {
             rug: 'prop_rug_round', monstera: 'decor_monstera', lamp: 'decor_lamp',
@@ -5222,8 +5434,9 @@
           };
           shopSprite = upgSprMap[it.id] || 'prop_tip_jar';
         }
+        var shopFile = (ASSET_PATHS[shopSprite] || ('assets/' + shopSprite + '.webp'));
         var iconHtml = shopSprite
-          ? '<img src="assets/' + shopSprite + '.webp" alt="" style="width:32px;height:32px;object-fit:contain;display:block">'
+          ? '<img src="' + shopFile + '" alt="" style="width:32px;height:32px;object-fit:contain;display:block">'
           : getMiniSvg('pastry');
 
         var card = document.createElement('div');
@@ -5258,6 +5471,11 @@
               else if (it.id === 'exp_patio') showToast('Garden Patio unlocked! Check Tables tab');
               else if (it.id === 'exp_wing') showToast('Reading Terrace Wing built! Check Tables tab');
               else if (it.id === 'exp_conservatory') { unlockNote('conservatory_open'); showToast('Grand Conservatory built! Check Tables tab'); }
+              else if (it.id === 'exp_grand_hall') {
+                syncCafeLayout(true);
+                updateCameraMetrics();
+                showToast('Grand Corner Café Hall opened! So much room! ♥');
+              }
               else if (it.id === 'exp_office') {
                 unlockNote('office_open');
                 showToast("Manager's Office built! Tap Office HQ to franchise!");
