@@ -97,13 +97,13 @@
   }
   .pill.full { background: #FFE2A8; }
   @media (max-width: 520px) {
-    .hud-top { left: 8px; right: 8px; gap: 4px; }
-    .hud-group { gap: 4px; }
+    .hud-top { left: 6px; right: 6px; gap: 3px; }
+    .hud-group { gap: 3px; }
     .hud-tray { order: 3; width: 100%; justify-content: center; margin-top: 2px; }
-    .pill { font-size: 11.5px; padding: 4px 7px; gap: 3px; }
-    .icon-btn { width: 32px; height: 32px; }
-    .icon-btn svg { width: 16px; height: 16px; }
-    .toast { top: max(100px, calc(env(safe-area-inset-top) + 90px)) !important; }
+    .pill { font-size: 10.5px; padding: 3.5px 6px; gap: 2.5px; }
+    .icon-btn { width: 29px; height: 29px; }
+    .icon-btn svg { width: 15px; height: 15px; }
+    .toast { top: max(96px, calc(env(safe-area-inset-top) + 86px)) !important; }
   }
 
   /* Bottom Floating Action Bar (Night Mode / Decorate Mode) */
@@ -184,6 +184,30 @@
     z-index: 25; white-space: nowrap;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  /* Subtle mobile camera zoom/reset pill (keeps bottom-right corner uncluttered!) */
+  .zoom-dock {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
+    display: flex; align-items: center; gap: 3px;
+    background: rgba(255, 248, 236, 0.90);
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    padding: 3px;
+    box-shadow: var(--shadow);
+    z-index: 12;
+  }
+  .zoom-btn {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1.5px solid transparent;
+    background: transparent;
+    color: var(--line); font-weight: 900; font-size: 16px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; touch-action: manipulation; padding: 0;
+  }
+  .zoom-btn:active { background: #F1DEC5; border-color: var(--line); }
+  .zoom-btn.reset { font-size: 13px; width: 26px; }
+  canvas { touch-action: none; }
 
   /* Modal Overlay (CozyNet Browser & Scrapbook) */
   .modal-bg {
@@ -447,6 +471,11 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="zoom-dock" id="zoomDock" aria-label="Camera Zoom">
+  <button class="zoom-btn" id="btnZoomOut" title="Zoom Out">−</button>
+  <button class="zoom-btn reset" id="btnZoomReset" title="Reset View">⌖</button>
+  <button class="zoom-btn" id="btnZoomIn" title="Zoom In">+</button>
+</div>
 
 <!-- Bottom Controls (Night Mode CTA & Decorate Drawer) -->
 <div class="bottom-bar">
@@ -658,11 +687,11 @@
   // ==========================================================
   // Every extra table requires a matching floor expansion first so the café never feels cramped!
   var EXTRA_TABLES = [
-    { id: 'tbl_patio1', name: 'Patio Bistro Duo', cost: 28, seats: 2, requiresExp: 'exp_patio', desc: 'Spacious sunny right-deck table (+2 chairs).', gx: 7.25, gy: 1.75, style: 'oak' },
-    { id: 'tbl_patio2', name: 'Garden Tea Duo', cost: 34, seats: 2, requiresExp: 'exp_patio', desc: 'Daisy-side walnut patio table (+2 chairs).', gx: 7.25, gy: 4.20, style: 'walnut' },
-    { id: 'tbl_wing1',  name: 'Terrace Reading Duo', cost: 38, seats: 2, requiresExp: 'exp_wing', desc: 'Airy front terrace oak table (+2 chairs).', gx: 4.05, gy: 7.15, style: 'oak' },
-    { id: 'tbl_wing2',  name: 'Sunset Lounge Duo', cost: 44, seats: 2, requiresExp: 'exp_wing', desc: 'Evening fairy-light terrace table (+2 chairs).', gx: 5.85, gy: 7.15, style: 'velvet' },
-    { id: 'tbl_lounge', name: 'Velvet Conservatory Duo', cost: 50, seats: 2, requiresExp: 'exp_conservatory', desc: 'Grand sunroom corner centerpiece (+2 chairs).', gx: 7.80, gy: 6.90, style: 'velvet' }
+    { id: 'tbl_patio1', name: 'Patio Bistro Duo', cost: 28, seats: 2, requiresExp: 'exp_patio', desc: 'Spacious sunny right-deck table (+2 chairs).', gx: 7.65, gy: 1.55, style: 'oak' },
+    { id: 'tbl_patio2', name: 'Garden Tea Duo', cost: 34, seats: 2, requiresExp: 'exp_patio', desc: 'Daisy-side walnut patio table (+2 chairs).', gx: 7.65, gy: 4.35, style: 'walnut' },
+    { id: 'tbl_wing1',  name: 'Terrace Reading Duo', cost: 38, seats: 2, requiresExp: 'exp_wing', desc: 'Airy front terrace oak table (+2 chairs).', gx: 3.95, gy: 7.50, style: 'oak' },
+    { id: 'tbl_wing2',  name: 'Sunset Lounge Duo', cost: 44, seats: 2, requiresExp: 'exp_wing', desc: 'Evening fairy-light terrace table (+2 chairs).', gx: 5.95, gy: 7.50, style: 'velvet' },
+    { id: 'tbl_lounge', name: 'Velvet Conservatory Duo', cost: 50, seats: 2, requiresExp: 'exp_conservatory', desc: 'Grand sunroom corner centerpiece (+2 chairs).', gx: 7.95, gy: 7.40, style: 'velvet' }
   ];
 
   var EXPANSIONS = [
@@ -947,6 +976,11 @@
   var W = 390, H = 844, DPR = 1;
   var TILE_W = 64, TILE_H = 34, ORIGIN_X = 195, ORIGIN_Y = 300;
   var camZoom = 1, targetZoom = 1;
+  var userZoom = 1, targetUserZoom = 1;
+  var camPanX = 0, camPanY = 0, targetPanX = 0, targetPanY = 0;
+  var bgCachePanX = 0, bgCachePanY = 0, bgPanSettleTimer = 0;
+  var OFFICE_DOOR = { gx: 4.92, gy: 0.0, standX: 4.92, standY: 0.48 };
+  var officeDoorOpen = 0;
   var GRID_N = 6;
   var bgX = 0, bgY = 0, bgW = 390, bgH = 693;
   var nightAlpha = 0;
@@ -1124,7 +1158,7 @@
     { id: 'coffee',  label: 'Coffee',  gx: 1.65, gy: 0.62, standX: 1.65, standY: 1.48, brewTime: 2.4, progress: 0, brewing: false, ready: false },
     { id: 'matcha',  label: 'Matcha',  gx: 3.30, gy: 0.62, standX: 3.30, standY: 1.48, brewTime: 2.6, progress: 0, brewing: false, ready: false },
     { id: 'pastry',  label: 'Pastry',  gx: 0.68, gy: 1.65, standX: 1.48, standY: 1.80, brewTime: 0 },
-    { id: 'book',    label: 'Book',    gx: 5.15, gy: 0.90, standX: 4.30, standY: 1.45, brewTime: 0 },
+    { id: 'book',    label: 'Book',    gx: 5.72, gy: 2.30, standX: 4.98, standY: 2.48, brewTime: 0 },
     { id: 'counter', label: 'Counter', gx: 2.35, gy: 3.15, standX: 2.45, standY: 2.32, brewTime: 0 },
     { id: 'shiba',   label: 'Rocky',   gx: 3.95, gy: 2.30, standX: 3.35, standY: 2.25, brewTime: 0 }
   ];
@@ -1134,8 +1168,8 @@
     var hasRight = hasExp('exp_patio') || hasExp('exp_conservatory');
     var hasFront = hasExp('exp_wing') || hasExp('exp_conservatory');
     return {
-      maxX: hasRight ? 9.95 : 7.75,
-      maxY: hasFront ? 9.75 : 7.70
+      maxX: hasRight ? 10.60 : 7.80,
+      maxY: hasFront ? 10.30 : 7.75
     };
   }
   function getSlabDrop() {
@@ -1152,11 +1186,11 @@
     if (qIdx === 2) return { gx: 2.02, gy: 5.46 };
     // Overflow guests wait neatly outside along the open doorway sidewalk (never crowd Boyfriend or clip off-screen!)
     if (hasExp('exp_wing')) {
-      if (qIdx === 3) return { gx: 2.25, gy: 6.66 };
-      if (qIdx === 4) return { gx: 2.28, gy: 7.28 };
-      if (qIdx === 5) return { gx: 2.48, gy: 7.92 };
-      if (qIdx === 6) return { gx: 2.98, gy: 8.56 };
-      return { gx: Math.min(5.20, 2.98 + (qIdx - 6) * 0.62), gy: 8.66 };
+      if (qIdx === 3) return { gx: 2.15, gy: 6.66 };
+      if (qIdx === 4) return { gx: 2.12, gy: 7.36 };
+      if (qIdx === 5) return { gx: 2.25, gy: 8.15 };
+      if (qIdx === 6) return { gx: 2.85, gy: 9.05 };
+      return { gx: Math.min(5.40, 2.85 + (qIdx - 6) * 0.64), gy: 9.15 };
     }
     if (qIdx === 3) return { gx: 2.25, gy: 6.62 };
     if (qIdx === 4) return { gx: 2.90, gy: 6.86 };
@@ -1217,7 +1251,12 @@
     actionQueue: [],
     speedBoost: 0,
     zoomTrailTimer: 0,
-    hop: 0
+    hop: 0,
+    inOffice: false,
+    officePhase: null, // null | 'toDoor' | 'entering' | 'inside' | 'leaving'
+    officeTimer: 0,
+    openHqTimer: 0,
+    queuedAfterOffice: null
   };
   var ITEM_LABELS = { coffee: 'Oat Latte', matcha: 'Whisked Matcha', pastry: 'Honey Croissant', book: 'Cozy Novel' };
   var serveStreak = 0;
@@ -1273,14 +1312,14 @@
     if (S.ownedUpgrades.indexOf('staff_hana') >= 0) {
       want.push({
         id: 'hana', name: 'Hana', sprite: 'staff_hana', faceRight: true,
-        apronCol: '#6F8E5B', idleX: 1.95, idleY: 2.15, serveX: 2.05, serveY: 2.32,
+        apronCol: '#6F8E5B', idleX: 1.38, idleY: 2.38, serveX: 1.78, serveY: 2.34,
         focus: ['coffee', 'matcha', 'pastry', 'book']
       });
     }
     if (S.ownedUpgrades.indexOf('staff_leo') >= 0) {
       want.push({
         id: 'leo', name: 'Leo', sprite: 'staff_leo', faceRight: true,
-        apronCol: '#9B6549', idleX: 3.15, idleY: 1.85, serveX: 2.90, serveY: 2.28,
+        apronCol: '#9B6549', idleX: 3.62, idleY: 2.14, serveX: 3.12, serveY: 2.28,
         focus: ['pastry', 'book', 'coffee', 'matcha']
       });
     }
@@ -1562,23 +1601,31 @@
     updateCameraMetrics();
   }
 
+  function clampPan() {
+    var maxX = Math.max(90, W * 0.42 * userZoom);
+    var maxY = Math.max(90, H * 0.34 * userZoom);
+    if (targetPanX < -maxX) targetPanX = -maxX;
+    if (targetPanX > maxX) targetPanX = maxX;
+    if (targetPanY < -maxY) targetPanY = -maxY;
+    if (targetPanY > maxY) targetPanY = maxY;
+  }
+
   function updateCameraMetrics() {
-    // Fit cutaway café room, spacious Patio/Wing/Conservatory decks, Office loft & street storefront
+    // Generous mobile portrait scale so characters, tables & bubbles are big and crisp (+32% larger when expanded!)
     var hasRight = hasExp('exp_patio') || hasExp('exp_conservatory');
     var hasFront = hasExp('exp_wing') || hasExp('exp_conservatory');
-    var expZoom = 1.0;
-    if (hasRight && hasFront) expZoom = 0.72;
-    else if (hasRight) expZoom = 0.79;
-    else if (hasFront) expZoom = 0.80;
-    if (hasExp('exp_office')) expZoom *= 0.96;
-    var fitW = (W * 1.02) / ROOM_ART.w;
-    var fitH = H / (ROOM_ART.h * 0.68);
+    var expZoom = 1.06;
+    if (hasRight && hasFront) expZoom = 0.91;
+    else if (hasRight) expZoom = 0.95;
+    else if (hasFront) expZoom = 0.96;
+    var fitW = (W * 1.08) / ROOM_ART.w;
+    var fitH = H / (ROOM_ART.h * 0.62);
     var baseScale = Math.min(fitW, fitH) * expZoom;
-    var scale = baseScale * camZoom;
+    var scale = baseScale * camZoom * userZoom;
     bgW = ROOM_ART.w * scale;
     bgH = ROOM_ART.h * scale;
-    bgX = (W - bgW) * 0.5 - (hasRight ? bgW * 0.085 : 0);
-    bgY = H * (hasExp('exp_office') ? 0.48 : (hasFront ? 0.435 : 0.468)) - bgH * 0.50;
+    bgX = (W - bgW) * 0.5 - (hasRight ? bgW * 0.115 : 0) + camPanX;
+    bgY = H * (hasExp('exp_office') ? 0.46 : (hasFront ? 0.425 : 0.455)) - bgH * 0.50 + camPanY;
     ORIGIN_X = bgX + ROOM_ART.topX * bgW;
     ORIGIN_Y = bgY + ROOM_ART.topY * bgH;
     TILE_W = (2 * ROOM_ART.spanX * bgW) / GRID_N;
@@ -1595,6 +1642,12 @@
     serveStreak = 0;
     var hqEarned = processFranchiseShift();
     barista.actionQueue = [];
+    barista.inOffice = false;
+    barista.officePhase = null;
+    barista.officeTimer = 0;
+    barista.openHqTimer = 0;
+    barista.queuedAfterOffice = null;
+    officeDoorOpen = 0;
     phase = 'day';
     servedToday = 0;
     totalSpawnedToday = 0;
@@ -1683,7 +1736,43 @@
     updateHud();
   }
 
+  function goToOffice() {
+    if (!hasExp('exp_office')) return;
+    if (barista.inOffice && barista.officePhase === 'inside') {
+      openHqModal();
+      sfxPop();
+      return;
+    }
+    barista.actionQueue = [];
+    barista.queuedAfterOffice = null;
+    barista.openHqTimer = 0;
+    if (barista.officePhase === 'entering' || barista.officePhase === 'toDoor') return;
+    barista.officePhase = 'toDoor';
+    barista.tx = OFFICE_DOOR.standX;
+    barista.ty = OFFICE_DOOR.standY;
+    barista.pendingAction = 'office';
+    barista.moving = true;
+    if (barista.tx < barista.gx - 0.05) barista.facing = -1;
+    else if (barista.tx > barista.gx + 0.05) barista.facing = 1;
+    sfxPop();
+    showToast('Heading to the Office…');
+  }
+
   function dispatchBaristaTo(st) {
+    if (barista.inOffice || barista.officePhase === 'entering' || barista.officePhase === 'leaving') {
+      barista.queuedAfterOffice = st;
+      barista.openHqTimer = 0;
+      if (barista.officePhase !== 'leaving') {
+        barista.officePhase = 'leaving';
+        barista.officeTimer = 0;
+        barista.inOffice = false;
+      }
+      return;
+    }
+    if (barista.officePhase === 'toDoor') {
+      barista.officePhase = null;
+      barista.pendingAction = null;
+    }
     barista.tx = st.standX;
     barista.ty = st.standY;
     barista.pendingAction = st.id;
@@ -1693,6 +1782,10 @@
   }
 
   function commandBarista(st) {
+    if (barista.inOffice || barista.officePhase === 'entering' || barista.officePhase === 'leaving' || barista.officePhase === 'toDoor') {
+      dispatchBaristaTo(st);
+      return;
+    }
     if (barista.moving && barista.pendingAction && barista.pendingAction !== st.id) {
       var lastQueued = barista.actionQueue.length > 0
         ? barista.actionQueue[barista.actionQueue.length - 1]
@@ -1884,6 +1977,13 @@
   function update(dt) {
     clockT += dt;
     camZoom += (targetZoom - camZoom) * Math.min(1, dt * 6);
+    userZoom += (targetUserZoom - userZoom) * Math.min(1, dt * 9);
+    camPanX += (targetPanX - camPanX) * Math.min(1, dt * 10);
+    camPanY += (targetPanY - camPanY) * Math.min(1, dt * 10);
+    if (bgPanSettleTimer > 0) {
+      bgPanSettleTimer -= dt;
+      if (bgPanSettleTimer <= 0) bgCacheKey = '';
+    }
     var targetNight = (phase === 'night' || (phase === 'decorate' && servedToday >= dayQuota)) ? 1 : 0;
     nightAlpha += (targetNight - nightAlpha) * Math.min(1, dt * 2.4);
     updateCameraMetrics();
@@ -1911,39 +2011,83 @@
       }
     }
 
-    // Barista movement
+    // Barista movement & physical Office doorway transition
     if (barista.speedBoost > 0) barista.speedBoost = Math.max(0, barista.speedBoost - dt);
     if (barista.hop > 0) barista.hop = Math.max(0, barista.hop - dt * 3.5);
-    var dx = barista.tx - barista.gx;
-    var dy = barista.ty - barista.gy;
-    var dist = Math.hypot(dx, dy);
-    if (dist > 0.05) {
-      var walkMul = S.ownedUpgrades.indexOf('fast_walk') >= 0 ? 1.32 : 1.0;
-      var spd = (barista.speedBoost > 0 ? 4.4 : 2.85) * walkMul;
-      var step = Math.min(dist, spd * dt);
-      barista.gx += (dx / dist) * step;
-      barista.gy += (dy / dist) * step;
-      barista.walkPhase += dt * (barista.speedBoost > 0 ? 16 : 11);
+    var wantDoorOpen = (barista.officePhase === 'entering' || barista.officePhase === 'leaving' ||
+      (barista.officePhase === 'toDoor' && Math.hypot(barista.gx - OFFICE_DOOR.standX, barista.gy - OFFICE_DOOR.standY) < 1.15));
+    officeDoorOpen += ((wantDoorOpen ? 1 : 0) - officeDoorOpen) * Math.min(1, dt * 7);
+
+    if (barista.officePhase === 'entering') {
+      barista.officeTimer += dt;
       barista.moving = true;
-      if (barista.speedBoost > 0) {
-        barista.zoomTrailTimer -= dt;
-        if (barista.zoomTrailTimer <= 0) {
-          barista.zoomTrailTimer = 0.12;
-          var zpt = iso(barista.gx, barista.gy, 6);
-          particles.push({
-            x: zpt.x + (Math.random() - 0.5) * 10, y: zpt.y,
-            vx: (Math.random() - 0.5) * 16, vy: -18 - Math.random() * 14,
-            life: 0.45, maxLife: 0.45, color: '#FFE08A', size: 2.5 + Math.random() * 1.8, kind: 'dot'
-          });
+      barista.walkPhase += dt * 12;
+      if (barista.officeTimer >= 0.46) {
+        barista.officePhase = 'inside';
+        barista.inOffice = true;
+        barista.moving = false;
+        barista.openHqTimer = 0.24;
+        var od = getOfficeGeometry();
+        spawnSparkles(od.cx, od.cy - 18, '#FFE2A8', 8);
+      }
+    } else if (barista.officePhase === 'inside') {
+      barista.moving = false;
+      if (barista.openHqTimer > 0) {
+        barista.openHqTimer -= dt;
+        if (barista.openHqTimer <= 0) {
+          openHqModal();
         }
       }
+    } else if (barista.officePhase === 'leaving') {
+      barista.officeTimer += dt;
+      barista.moving = true;
+      barista.walkPhase += dt * 12;
+      if (barista.officeTimer >= 0.40) {
+        barista.officePhase = null;
+        barista.inOffice = false;
+        barista.gx = OFFICE_DOOR.standX;
+        barista.gy = OFFICE_DOOR.standY;
+        barista.moving = false;
+        var qSt = barista.queuedAfterOffice;
+        barista.queuedAfterOffice = null;
+        if (qSt) dispatchBaristaTo(qSt);
+      }
     } else {
-      barista.moving = false;
-      if (barista.pendingAction) {
-        var act = barista.pendingAction;
-        barista.pendingAction = null;
-        arriveAtStation(act);
-        runNextQueuedAction();
+      var dx = barista.tx - barista.gx;
+      var dy = barista.ty - barista.gy;
+      var dist = Math.hypot(dx, dy);
+      if (dist > 0.05) {
+        var walkMul = S.ownedUpgrades.indexOf('fast_walk') >= 0 ? 1.32 : 1.0;
+        var spd = (barista.speedBoost > 0 ? 4.4 : 2.85) * walkMul;
+        var step = Math.min(dist, spd * dt);
+        barista.gx += (dx / dist) * step;
+        barista.gy += (dy / dist) * step;
+        barista.walkPhase += dt * (barista.speedBoost > 0 ? 16 : 11);
+        barista.moving = true;
+        if (barista.speedBoost > 0) {
+          barista.zoomTrailTimer -= dt;
+          if (barista.zoomTrailTimer <= 0) {
+            barista.zoomTrailTimer = 0.12;
+            var zpt = iso(barista.gx, barista.gy, 6);
+            particles.push({
+              x: zpt.x + (Math.random() - 0.5) * 10, y: zpt.y,
+              vx: (Math.random() - 0.5) * 16, vy: -18 - Math.random() * 14,
+              life: 0.45, maxLife: 0.45, color: '#FFE08A', size: 2.5 + Math.random() * 1.8, kind: 'dot'
+            });
+          }
+        }
+      } else {
+        barista.moving = false;
+        if (barista.pendingAction === 'office') {
+          barista.pendingAction = null;
+          barista.officePhase = 'entering';
+          barista.officeTimer = 0;
+        } else if (barista.pendingAction) {
+          var act = barista.pendingAction;
+          barista.pendingAction = null;
+          arriveAtStation(act);
+          runNextQueuedAction();
+        }
       }
     }
 
@@ -3111,9 +3255,9 @@
       drawFairyLights(wallH - 6);
     }
 
-    if (hasExp('exp_patio'))        drawExpansionDeck(6.0, 0.35, 8.45, 5.65, 'patio');
-    if (hasExp('exp_wing'))         drawExpansionDeck(3.15, 6.0, 6.80, 8.25, 'wing');
-    if (hasExp('exp_conservatory')) drawExpansionDeck(6.0, 5.65, 8.45, 8.25, 'conservatory');
+    if (hasExp('exp_patio'))        drawExpansionDeck(6.0, 0.25, 9.05, 5.75, 'patio');
+    if (hasExp('exp_wing'))         drawExpansionDeck(2.95, 6.0, 6.95, 8.75, 'wing');
+    if (hasExp('exp_conservatory')) drawExpansionDeck(6.0, 5.75, 9.05, 8.75, 'conservatory');
 
     drawStorefrontFoundation();
 
@@ -3175,7 +3319,7 @@
     var rDay = !!getSprite('room_day');
     var rNight = !!getSprite('room_night');
     var key = W + 'x' + H + '@' + DPR +
-      '|z' + Math.round(camZoom * 200) +
+      '|z' + Math.round(camZoom * userZoom * 100) +
       '|n' + Math.round(nightAlpha * 24) +
       '|e' + (S.ownedExpansions || []).join(',') +
       '|l' + (S.lightsOn ? 1 : 0) +
@@ -3184,10 +3328,14 @@
     if (key !== bgCacheKey) {
       buildBgCache();
       bgCacheKey = key;
+      bgCachePanX = camPanX;
+      bgCachePanY = camPanY;
     }
 
-    // Single lightning-fast blit of the entire pre-rendered street + room + decks + rugs!
-    ctx.drawImage(bgCacheCanvas, 0, 0, W, H);
+    // Fill warm/dusk base behind cache when actively panning, then blit pre-rendered scene shifted seamlessly!
+    ctx.fillStyle = nightAlpha > 0.5 ? '#48353D' : '#F3DEC0';
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(bgCacheCanvas, camPanX - bgCachePanX, camPanY - bgCachePanY, W, H);
 
     // Lightweight animated fairy-light & pendant glows synced to the painted bulbs
     if (rDay) {
@@ -3343,103 +3491,251 @@
     ctx.restore();
   }
 
-  function getOfficeHitbox() {
-    var x = Math.min(W - 72, Math.max(bgX + bgW * 0.72, W * 0.67));
-    var y = Math.max(178, bgY + bgH * 0.215);
-    return { x: x, y: y, r: 50 };
+  function getOfficeDoorRect() {
+    var s = TILE_W / 60;
+    var pL = iso(OFFICE_DOOR.gx - 0.42, 0.0, 0);
+    var pR = iso(OFFICE_DOOR.gx + 0.42, 0.0, 0);
+    var dh = TILE_H * 2.52;
+    return {
+      pL: pL, pR: pR, dh: dh,
+      cx: (pL.x + pR.x) * 0.5,
+      cy: (pL.y + pR.y) * 0.5 - dh * 0.48,
+      r: Math.max(30, 32 * s)
+    };
+  }
+
+  function getOfficeGeometry() {
+    var s = TILE_W / 60;
+    var door = getOfficeDoorRect();
+    // Anchor the Office Loft floor flush atop the café's upper-right roof wall directly above the Office Door!
+    var wallTopY = door.pL.y - bgH * 0.208;
+    var cx = door.cx + 4 * s;
+    var cy = wallTopY - 10 * s;
+    return { cx: cx, cy: cy, x: cx, y: cy - 12 * s, s: s, r: Math.max(48, 52 * s), wallTopY: wallTopY, door: door };
+  }
+  function getOfficeHitbox() { return getOfficeGeometry(); }
+
+  function drawOfficeDoor() {
+    var d = getOfficeDoorRect();
+    var pL = d.pL, pR = d.pR, dh = d.dh;
+    var s = TILE_W / 60;
+    var n = nightAlpha;
+    var wSlopeY = pR.y - pL.y;
+
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.4, 1.8 * s);
+
+    // Subtle warm glow spilled across the honey-oak floor in front of the door when open!
+    if (officeDoorOpen > 0.04) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 228, 152, ' + (0.28 * officeDoorOpen).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.moveTo(pL.x, pL.y); ctx.lineTo(pR.x, pR.y);
+      ctx.lineTo(pR.x - 16 * s, pR.y + 18 * s); ctx.lineTo(pL.x - 16 * s, pL.y + 18 * s);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    // Thick cream wood doorframe casing anchored onto the back-right wall
+    var padX = 3.5 * s, topPad = 4.5 * s;
+    ctx.fillStyle = lerpHex('#FFF1D9', '#B99C88', n);
+    ctx.beginPath();
+    ctx.moveTo(pL.x - padX, pL.y + 1 * s);
+    ctx.lineTo(pL.x - padX, pL.y - dh - topPad);
+    ctx.lineTo(pR.x + padX, pR.y - dh - topPad);
+    ctx.lineTo(pR.x + padX, pR.y + 1 * s);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Warm sunlit stairwell interior behind the swinging door
+    ctx.fillStyle = lerpHex('#8A5B3D', '#52342A', n * 0.6);
+    ctx.beginPath();
+    ctx.moveTo(pL.x, pL.y); ctx.lineTo(pL.x, pL.y - dh);
+    ctx.lineTo(pR.x, pR.y - dh); ctx.lineTo(pR.x, pR.y);
+    ctx.closePath(); ctx.fill();
+    // Cozy rising wooden stair steps leading straight up into the connected Office!
+    for (var stp = 0; stp < 4; stp++) {
+      var t0 = stp * 0.22;
+      var t1 = t0 + 0.14;
+      ctx.fillStyle = stp % 2 === 0 ? '#E5BA82' : '#CFA068';
+      ctx.beginPath();
+      ctx.moveTo(pL.x + 1.5 * s, pL.y - dh * t0);
+      ctx.lineTo(pR.x - 1.5 * s, pR.y - dh * t0);
+      ctx.lineTo(pR.x - 1.5 * s, pR.y - dh * t1);
+      ctx.lineTo(pL.x + 1.5 * s, pL.y - dh * t1);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    if (S.lightsOn) drawGlow(d.cx, d.cy - 4 * s, 26 * s, 'rgba(255, 232, 152, 0.95)', 0.25 + officeDoorOpen * 0.45);
+
+    // If girlfriend is stepping into/out of the doorway, render her RIGHT inside the open door!
+    if (barista.officePhase === 'entering' || barista.officePhase === 'leaving') {
+      var prog = barista.officePhase === 'entering'
+        ? Math.min(1, barista.officeTimer / 0.46)
+        : Math.max(0, 1 - barista.officeTimer / 0.40);
+      var bx = d.cx + prog * 4 * s;
+      var by = (pL.y + pR.y) * 0.5 - prog * dh * 0.44 - Math.abs(Math.sin(barista.walkPhase)) * 3 * s;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(pL.x, pL.y + 4 * s); ctx.lineTo(pL.x, pL.y - dh);
+      ctx.lineTo(pR.x, pR.y - dh); ctx.lineTo(pR.x, pR.y + 4 * s);
+      ctx.closePath(); ctx.clip();
+      ctx.globalAlpha = Math.max(0.2, 1 - prog * 0.65);
+      drawSpriteAt('barista', bx, by + 3 * s, 72 * s * (1 - prog * 0.16), { byHeight: true, anchorY: 0.96 });
+      ctx.restore();
+    }
+
+    // Swinging honey-oak paneled door leaf hinged on left jamb!
+    var swing = Math.max(0.18, Math.cos(officeDoorOpen * 1.18));
+    var leafX = pL.x + (pR.x - pL.x) * swing;
+    var leafY = pL.y + wSlopeY * swing;
+    ctx.fillStyle = lerpHex('#BA8052', '#7E543D', n);
+    ctx.beginPath();
+    ctx.moveTo(pL.x, pL.y); ctx.lineTo(pL.x, pL.y - dh);
+    ctx.lineTo(leafX, leafY - dh); ctx.lineTo(leafX, leafY);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Frosted glowing upper window pane on door
+    if (swing > 0.35) {
+      var gx0 = pL.x + (leafX - pL.x) * 0.22, gx1 = pL.x + (leafX - pL.x) * 0.78;
+      var gy0 = pL.y + wSlopeY * swing * 0.22, gy1 = pL.y + wSlopeY * swing * 0.78;
+      ctx.fillStyle = S.lightsOn ? '#FFF1BA' : '#D5E0E6';
+      ctx.beginPath();
+      ctx.moveTo(gx0, gy0 - dh * 0.84); ctx.lineTo(gx1, gy1 - dh * 0.84);
+      ctx.lineTo(gx1, gy1 - dh * 0.52); ctx.lineTo(gx0, gy0 - dh * 0.52);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Tiny brass knob
+      var kx = pL.x + (leafX - pL.x) * 0.80;
+      var ky = pL.y + wSlopeY * swing * 0.80 - dh * 0.38;
+      ctx.fillStyle = '#F2C97D';
+      ctx.beginPath(); ctx.arc(kx, ky, 2.6 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // Little wooden "OFFICE" plaque mounted cleanly above the door trim!
+    var pqX = d.cx, pqY = (pL.y + pR.y) * 0.5 - dh - 10 * s;
+    ctx.fillStyle = '#F6E2BE';
+    ctx.font = '800 ' + Math.round(7.5 * s) + 'px sans-serif';
+    var pw = ctx.measureText('OFFICE').width + 10 * s;
+    drawRoundRect(ctx, pqX - pw * 0.5, pqY - 6 * s, pw, 12 * s, 4 * s);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = LINE; ctx.textAlign = 'center';
+    ctx.fillText('OFFICE', pqX, pqY + 2.8 * s);
+    ctx.restore();
   }
 
   function drawOfficeLoft() {
-    var hb = getOfficeHitbox();
-    var cx = hb.x, cy = hb.y;
-    var s = Math.max(0.76, Math.min(1.05, W / 390));
+    var g = getOfficeGeometry();
+    var cx = g.cx, cy = g.cy, s = g.s;
     var n = nightAlpha;
-    var fw = 48 * s, fh = 22 * s, wallH = 38 * s;
+    var fw = 52 * s, fh = 24 * s, wallH = 42 * s;
+    var door = g.door;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(89, 52, 54, 0.14)';
-    ctx.beginPath(); ctx.ellipse(cx, cy + 16 * s, 50 * s, 12 * s, 0, 0, Math.PI * 2); ctx.fill();
-
-    ctx.strokeStyle = 'rgba(89, 52, 54, 0.38)';
-    ctx.lineWidth = Math.max(1.2, 1.5 * s);
-    ctx.setLineDash([3 * s, 3 * s]);
-    ctx.beginPath(); ctx.moveTo(cx - 8 * s, cy + 14 * s); ctx.lineTo(cx - 18 * s, cy + 44 * s); ctx.stroke();
-    ctx.setLineDash([]);
-
     ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.3, 1.7 * s); ctx.lineJoin = 'round';
+
+    // Cozy honey-oak paneled stairwell column rising straight up from the doorway lintel into the Office Loft!
+    var stTopY = cy + fh * 0.35;
+    var stL = door.pL.x - 2 * s, stR = door.pR.x + 2 * s;
+    ctx.fillStyle = lerpHex('#C88D56', '#7A513B', n);
+    ctx.beginPath();
+    ctx.moveTo(stL, door.pL.y - door.dh - 2 * s);
+    ctx.lineTo(stR, door.pR.y - door.dh - 2 * s);
+    ctx.lineTo(stR, stTopY);
+    ctx.lineTo(stL, stTopY);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Inner cream stairwell wainscot + warm wood vertical slats + glowing brass mini wall sconce
+    ctx.fillStyle = lerpHex('#F4DFC0', '#A88C7B', n);
+    ctx.fillRect(stL + 4 * s, stTopY + 3 * s, (stR - stL) - 8 * s, Math.max(6, (door.pL.y - door.dh) - stTopY - 4 * s));
+    ctx.strokeStyle = 'rgba(89, 52, 54, 0.28)'; ctx.lineWidth = Math.max(0.9, 1.1 * s);
+    var slCount = 3;
+    for (var sl = 1; sl <= slCount; sl++) {
+      var slx = stL + ((stR - stL) * sl) / (slCount + 1);
+      ctx.beginPath(); ctx.moveTo(slx, stTopY + 2 * s); ctx.lineTo(slx, door.pL.y - door.dh - 2 * s); ctx.stroke();
+    }
+    // Cute tiny brass wall sconce lighting the staircase up to the Office
+    var scY = (stTopY + (door.pL.y - door.dh)) * 0.5;
+    if (S.lightsOn) drawGlow(door.cx, scY, 16 * s, 'rgba(255, 232, 152, 0.95)', 0.35 + n * 0.4);
+    ctx.fillStyle = S.lightsOn ? '#FFF3B6' : '#DFD2C0';
+    ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.0, 1.2 * s);
+    ctx.beginPath(); ctx.arc(door.cx, scY, 2.8 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.3, 1.7 * s);
     var pT = { x: cx, y: cy - fh * 0.5 }, pR = { x: cx + fw, y: cy };
     var pB = { x: cx, y: cy + fh * 0.5 }, pL = { x: cx - fw, y: cy };
-    var slab = 7 * s;
+    var slab = 7.5 * s;
+    // Honey-oak floor foundation slab resting right on the roof wall connector
     ctx.fillStyle = lerpHex('#A97047', '#6A443A', n);
     ctx.beginPath(); ctx.moveTo(pL.x, pL.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pB.x, pB.y + slab); ctx.lineTo(pL.x, pL.y + slab); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = lerpHex('#8A5635', '#553630', n);
     ctx.beginPath(); ctx.moveTo(pB.x, pB.y); ctx.lineTo(pR.x, pR.y); ctx.lineTo(pR.x, pR.y + slab); ctx.lineTo(pB.x, pB.y + slab); ctx.closePath(); ctx.fill(); ctx.stroke();
 
+    // Cream interior walls
     ctx.fillStyle = lerpHex('#FFF2DB', '#C8AC98', n);
     ctx.beginPath(); ctx.moveTo(pT.x, pT.y); ctx.lineTo(pL.x, pL.y); ctx.lineTo(pL.x, pL.y - wallH); ctx.lineTo(pT.x, pT.y - wallH); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = lerpHex('#F6E0BE', '#B89A89', n);
     ctx.beginPath(); ctx.moveTo(pT.x, pT.y); ctx.lineTo(pR.x, pR.y); ctx.lineTo(pR.x, pR.y - wallH); ctx.lineTo(pT.x, pT.y - wallH); ctx.closePath(); ctx.fill(); ctx.stroke();
-
+    // Floor deck
     ctx.fillStyle = lerpHex('#E6BA84', '#A07454', n);
     ctx.beginPath(); ctx.moveTo(pT.x, pT.y); ctx.lineTo(pR.x, pR.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pL.x, pL.y); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-    // Little left sunlit window pane with mullion crossbars
+    // Left sunlit window pane with mullion crossbars
     ctx.fillStyle = n > 0.5 ? '#7E90B0' : '#FFEFC2';
     ctx.beginPath();
-    ctx.moveTo(cx - 32 * s, cy - 11 * s); ctx.lineTo(cx - 14 * s, cy - 16 * s);
-    ctx.lineTo(cx - 14 * s, cy - 30 * s); ctx.lineTo(cx - 32 * s, cy - 25 * s);
+    ctx.moveTo(cx - 35 * s, cy - 12 * s); ctx.lineTo(cx - 16 * s, cy - 17 * s);
+    ctx.lineTo(cx - 16 * s, cy - 32 * s); ctx.lineTo(cx - 35 * s, cy - 27 * s);
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(cx - 23 * s, cy - 13.5 * s); ctx.lineTo(cx - 23 * s, cy - 27.5 * s);
-    ctx.moveTo(cx - 32 * s, cy - 18 * s); ctx.lineTo(cx - 14 * s, cy - 23 * s);
+    ctx.moveTo(cx - 25.5 * s, cy - 14.5 * s); ctx.lineTo(cx - 25.5 * s, cy - 29.5 * s);
+    ctx.moveTo(cx - 35 * s, cy - 19.5 * s); ctx.lineTo(cx - 16 * s, cy - 24.5 * s);
     ctx.stroke();
 
     // Corkboard on right wall with live pins for open sister cafés
-    if (!drawSpriteAt('prop_corkboard', cx + 20 * s, cy - 7 * s, 26 * s, { anchorY: 0.92, flipX: true })) {
+    if (!drawSpriteAt('prop_corkboard', cx + 22 * s, cy - 7 * s, 28 * s, { anchorY: 0.92, flipX: true })) {
       ctx.fillStyle = '#C99668';
       ctx.beginPath();
-      ctx.moveTo(cx + 10 * s, cy - 15 * s); ctx.lineTo(cx + 32 * s, cy - 9 * s);
-      ctx.lineTo(cx + 32 * s, cy - 25 * s); ctx.lineTo(cx + 10 * s, cy - 31 * s);
+      ctx.moveTo(cx + 12 * s, cy - 16 * s); ctx.lineTo(cx + 34 * s, cy - 10 * s);
+      ctx.lineTo(cx + 34 * s, cy - 26 * s); ctx.lineTo(cx + 12 * s, cy - 32 * s);
       ctx.closePath(); ctx.fill(); ctx.stroke();
     }
     var openCount = getOpenBranchIds().length;
     var pinCols = ['#E47F7B', '#7E9A68', '#E59A4B', '#7CA0B2'];
     for (var pi = 0; pi < openCount; pi++) {
       ctx.fillStyle = pinCols[pi % pinCols.length];
-      ctx.beginPath(); ctx.arc(cx + (14 + pi * 3.8) * s, cy - (21 - (pi % 2) * 4.5) * s, 2.2 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + (16 + pi * 3.8) * s, cy - (21 - (pi % 2) * 4.5) * s, 2.2 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
 
-    // Miniature honey-oak desk & glowing laptop sprite
-    if (!drawSpriteAt('prop_office_desk', cx - 6 * s, cy + 7 * s, 38 * s, { anchorY: 0.92 })) {
+    // Girlfriend barista physically standing at her Office desk when inside!
+    if (barista.inOffice) {
+      var idleBob = Math.sin(clockT * 2.4) * 1.1 * s;
+      drawShadow(cx + 8 * s, cy + 1 * s, 10 * s, 4 * s, 0.20);
+      drawSpriteAt('barista', cx + 8 * s, cy + 3 * s - idleBob, 42 * s, { byHeight: true, flipX: true, anchorY: 0.96 });
+    }
+
+    // Honey-oak desk & glowing laptop sprite
+    if (!drawSpriteAt('prop_office_desk', cx - 10 * s, cy + 8 * s, 39 * s, { anchorY: 0.92 })) {
       ctx.fillStyle = '#C88D56';
-      drawRoundRect(ctx, cx - 22 * s, cy - 12 * s, 26 * s, 10 * s, 2.5 * s); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#D5ECF2';
-      drawRoundRect(ctx, cx - 15 * s, cy - 22 * s, 13 * s, 9 * s, 1.8 * s); ctx.fill(); ctx.stroke();
+      drawRoundRect(ctx, cx - 26 * s, cy - 12 * s, 26 * s, 10 * s, 2.5 * s); ctx.fill(); ctx.stroke();
     }
-    if (S.lightsOn) drawGlow(cx - 10 * s, cy - 18 * s, 18 * s, 'rgba(198, 236, 248, 0.9)', 0.30 + n * 0.35);
-    // Mini corner olive tree inside Office loft
-    if (!drawSpriteAt('prop_olive_tree', cx + 26 * s, cy + 4 * s, 19 * s, { anchorY: 0.94 })) {
-      ctx.fillStyle = '#C97A5C';
-      drawRoundRect(ctx, cx + 22 * s, cy - 6 * s, 8 * s, 7 * s, 2 * s); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#8FA673';
-      ctx.beginPath(); ctx.arc(cx + 26 * s, cy - 11 * s, 5.2 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    }
-    if (S.lightsOn) drawGlow(cx, cy - 34 * s, 24 * s, 'rgba(255, 232, 152, 0.95)', 0.25 + n * 0.45);
-    ctx.fillStyle = S.lightsOn ? '#FFF3B6' : '#DFD2C0';
-    ctx.beginPath(); ctx.arc(cx, cy - 35 * s, 3.8 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (S.lightsOn) drawGlow(cx - 14 * s, cy - 18 * s, 18 * s, 'rgba(198, 236, 248, 0.9)', 0.30 + n * 0.35);
 
-    // Floating clickable "Office HQ" badge pill (gold if hearts ready in HQ Vault!)
-    var bob = Math.sin(clockT * 2.8) * 1.8 * s;
+    // Mini corner olive tree inside Office
+    drawSpriteAt('prop_olive_tree', cx + 30 * s, cy + 5 * s, 20 * s, { anchorY: 0.94 });
+
+    if (S.lightsOn) drawGlow(cx, cy - 37 * s, 25 * s, 'rgba(255, 232, 152, 0.95)', 0.25 + n * 0.45);
+    ctx.fillStyle = S.lightsOn ? '#FFF3B6' : '#DFD2C0';
+    ctx.beginPath(); ctx.arc(cx, cy - 38 * s, 3.8 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Floating clickable "Office HQ" badge pill perched neatly above the Office roof!
+    var bob = Math.sin(clockT * 2.8) * 1.6 * s;
     var hasVault = (S.hq && S.hq.vault > 0);
     var label = hasVault ? ('HQ +' + S.hq.vault + '♥') : 'Office HQ';
-    ctx.font = '800 ' + Math.round(10 * s) + 'px sans-serif';
-    var bw = ctx.measureText(label).width + 14 * s;
-    var bx = cx - bw * 0.5, by = cy + 12 * s + bob;
-    ctx.fillStyle = hasVault ? '#FFD68A' : 'rgba(255, 248, 236, 0.95)';
-    drawRoundRect(ctx, bx, by, bw, 17 * s, 8.5 * s);
+    ctx.font = '800 ' + Math.round(9.5 * s) + 'px sans-serif';
+    var bw = ctx.measureText(label).width + 13 * s;
+    var bx = cx - bw * 0.5, by = cy - wallH - 18 * s + bob;
+    ctx.fillStyle = hasVault ? '#FFD68A' : 'rgba(255, 248, 236, 0.96)';
+    drawRoundRect(ctx, bx, by, bw, 16 * s, 8 * s);
     ctx.fill(); ctx.stroke();
     ctx.fillStyle = LINE; ctx.textAlign = 'center';
-    ctx.fillText(label, cx, by + 11.8 * s);
+    ctx.fillText(label, cx, by + 11.2 * s);
     ctx.restore();
   }
 
@@ -3509,7 +3805,7 @@
       if (!drawSpriteAt('station_book', p.x, p.y + TILE_H * 0.24, TILE_W * 0.90, { anchorY: 0.94 })) {
         drawIsoBox(st.gx - 0.4, st.gy - 0.45, 0.85, 0.95, 48, '#C88D56', '#A76D3E', '#8E5931');
       }
-      bubbleZ = 108 * s;
+      bubbleZ = 92 * s;
     } else if (st.id === 'counter') {
       drawShadow(p.x, p.y + TILE_H * 0.14, TILE_W * 0.88, TILE_H * 0.54, 0.22);
       // Flip horizontally so the long front faces bottom-left directly toward the doorway & customer queue!
@@ -3960,60 +4256,65 @@
       }
     });
 
-    // Patio, Terrace & Conservatory Planter Boxes (unlocked with expansions)
+    // Arched honey-oak Office Doorway mounted on back-right wall (connects café -> Office Loft!)
+    if (hasExp('exp_office')) {
+      drawables.push({ depth: 0.15, fn: drawOfficeDoor });
+    }
+
+    // Patio, Terrace & Conservatory Planter Boxes tucked cleanly along outer railings (extra table breathing room!)
     if (hasExp('exp_patio')) {
-      var pPts = hasExp('exp_conservatory') ? [[8.12, 0.68]] : [[8.12, 0.68], [8.12, 5.26]];
+      var pPts = hasExp('exp_conservatory') ? [[8.70, 0.55]] : [[8.70, 0.55], [8.70, 5.40]];
       pPts.forEach(function(pt) {
         drawables.push({
           depth: pt[0] + pt[1],
           fn: function() {
             var pp = iso(pt[0], pt[1], 0);
-            drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.42, TILE_H * 0.22, 0.18);
-            drawSpriteAt('patio_planter', pp.x, pp.y + TILE_H * 0.18, TILE_W * 0.95, { anchorY: 0.92 });
+            drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.36, TILE_H * 0.20, 0.18);
+            drawSpriteAt('patio_planter', pp.x, pp.y + TILE_H * 0.16, TILE_W * 0.86, { anchorY: 0.92 });
           }
         });
       });
     }
     if (hasExp('exp_wing')) {
-      var wPts = hasExp('exp_conservatory') ? [[3.58, 7.98]] : [[3.58, 7.98], [6.40, 7.98]];
+      var wPts = hasExp('exp_conservatory') ? [[3.28, 8.48]] : [[3.28, 8.48], [6.60, 8.48]];
       wPts.forEach(function(pt) {
         drawables.push({
           depth: pt[0] + pt[1],
           fn: function() {
             var pp = iso(pt[0], pt[1], 0);
-            drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.42, TILE_H * 0.22, 0.18);
-            drawSpriteAt('patio_planter', pp.x, pp.y + TILE_H * 0.18, TILE_W * 0.95, { anchorY: 0.92, flipX: true });
+            drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.36, TILE_H * 0.20, 0.18);
+            drawSpriteAt('patio_planter', pp.x, pp.y + TILE_H * 0.16, TILE_W * 0.86, { anchorY: 0.92, flipX: true });
           }
         });
       });
     }
     if (hasExp('exp_patio')) {
       drawables.push({
-        depth: 8.08 + 2.95,
+        depth: 8.70 + 2.95,
         fn: function() {
-          var pp = iso(8.08, 2.95, 0);
-          drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.20, TILE_H * 0.13, 0.16);
-          drawSpriteAt('prop_lavender_pot', pp.x, pp.y + TILE_H * 0.15, TILE_W * 0.48, { anchorY: 0.95 });
+          var pp = iso(8.70, 2.95, 0);
+          drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.18, TILE_H * 0.12, 0.16);
+          drawSpriteAt('prop_lavender_pot', pp.x, pp.y + TILE_H * 0.14, TILE_W * 0.44, { anchorY: 0.95 });
         }
       });
     }
     if (hasExp('exp_wing')) {
       drawables.push({
-        depth: 4.95 + 7.95,
+        depth: 4.95 + 8.50,
         fn: function() {
-          var pp = iso(4.95, 7.95, 0);
-          drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.24, TILE_H * 0.14, 0.17);
-          drawSpriteAt('prop_watering_can', pp.x, pp.y + TILE_H * 0.14, TILE_W * 0.54, { anchorY: 0.94 });
+          var pp = iso(4.95, 8.50, 0);
+          drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.20, TILE_H * 0.12, 0.17);
+          drawSpriteAt('prop_watering_can', pp.x, pp.y + TILE_H * 0.13, TILE_W * 0.48, { anchorY: 0.94 });
         }
       });
     }
     if (hasExp('exp_conservatory')) {
       drawables.push({
-        depth: 8.12 + 7.95,
+        depth: 8.72 + 8.48,
         fn: function() {
-          var pp = iso(8.12, 7.95, 0);
-          drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.42, TILE_H * 0.22, 0.18);
-          drawSpriteAt('prop_olive_tree', pp.x, pp.y + TILE_H * 0.18, TILE_W * 0.72, { anchorY: 0.94 });
+          var pp = iso(8.72, 8.48, 0);
+          drawShadow(pp.x, pp.y + TILE_H * 0.08, TILE_W * 0.28, TILE_H * 0.16, 0.18);
+          drawSpriteAt('prop_olive_tree', pp.x, pp.y + TILE_H * 0.16, TILE_W * 0.64, { anchorY: 0.94 });
         }
       });
     }
@@ -4030,8 +4331,8 @@
     drawables.push({ depth: 1.66 + 6.18, fn: function() { drawDoorLantern(1.66, 6.18); } });
     drawables.push({ depth: 2.84 + 6.18, fn: function() { drawDoorLantern(2.84, 6.18); } });
     // Vintage dusty-blue bicycle parked out front (shifts cleanly past Wing/Conservatory!)
-    var bikeGx = hasExp('exp_conservatory') ? 7.22 : (hasExp('exp_wing') ? 7.35 : 4.98);
-    var bikeGy = hasExp('exp_conservatory') ? 8.62 : (hasExp('exp_wing') ? 6.45 : 6.40);
+    var bikeGx = hasExp('exp_conservatory') ? 7.45 : (hasExp('exp_wing') ? 7.65 : 4.98);
+    var bikeGy = hasExp('exp_conservatory') ? 9.18 : (hasExp('exp_wing') ? 6.60 : 6.40);
     drawables.push({ depth: bikeGx + bikeGy + 0.05, fn: function() { drawVintageBicycle(bikeGx, bikeGy); } });
     // Corner wrought-iron street lamp post with hanging "CAFÉ" oval sign (synced to drawStorefrontFoundation glow!)
     var hasRightS = hasExp('exp_patio') || hasExp('exp_conservatory');
@@ -4072,15 +4373,17 @@
       });
     }
 
-    drawables.push({
-      depth: barista.gx + barista.gy + 0.1,
-      fn: function() {
-        drawChibi(barista.gx, barista.gy, {
-          isBarista: true, coat: '#E59A4B', hair: '#5A3936', bun: true,
-          moving: barista.moving, walkPhase: barista.walkPhase, hop: barista.hop
-        });
-      }
-    });
+    if (!barista.inOffice && barista.officePhase !== 'entering' && barista.officePhase !== 'leaving') {
+      drawables.push({
+        depth: barista.gx + barista.gy + 0.1,
+        fn: function() {
+          drawChibi(barista.gx, barista.gy, {
+            isBarista: true, coat: '#E59A4B', hair: '#5A3936', bun: true,
+            moving: barista.moving, walkPhase: barista.walkPhase, hop: barista.hop
+          });
+        }
+      });
+    }
     for (var hi = 0; hi < helpers.length; hi++) {
       (function(h) {
         drawables.push({
@@ -4098,16 +4401,16 @@
             // Staff name pill badge with color-coded apron dot
             ctx.save();
             ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.2, 1.5 * s);
-            ctx.font = '800 ' + Math.round(9 * s) + 'px sans-serif';
-            var nw = ctx.measureText(h.name).width + 19 * s;
-            var bx = hp.x - nw * 0.5, by = hy - hH - 12 * s;
-            ctx.fillStyle = 'rgba(255, 250, 238, 0.94)';
-            drawRoundRect(ctx, bx, by, nw, 14 * s, 7 * s);
+            ctx.font = '800 ' + Math.round(7.8 * s) + 'px sans-serif';
+            var nw = ctx.measureText(h.name).width + 16 * s;
+            var bx = hp.x - nw * 0.5, by = hy - hH - 8 * s;
+            ctx.fillStyle = 'rgba(255, 250, 238, 0.90)';
+            drawRoundRect(ctx, bx, by, nw, 12 * s, 6 * s);
             ctx.fill(); ctx.stroke();
             ctx.fillStyle = h.apronCol;
-            ctx.beginPath(); ctx.arc(bx + 7.5 * s, by + 7 * s, 3.2 * s, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(bx + 6.2 * s, by + 6 * s, 2.6 * s, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = LINE; ctx.textAlign = 'left';
-            ctx.fillText(h.name, bx + 13.5 * s, by + 10.2 * s);
+            ctx.fillText(h.name, bx + 11.2 * s, by + 8.8 * s);
             // Carried tray
             if (h.tray.length > 0) {
               var htx = hp.x + (h.facing * 20 * s), hty = hy - 28 * s;
@@ -4318,22 +4621,21 @@
   // ==========================================================
   // POINTER / TAP INTERACTION
   // ==========================================================
-  canvas.addEventListener('pointerdown', function(ev) {
-    var rect = canvas.getBoundingClientRect();
-    var sx = ev.clientX - rect.left;
-    var sy = ev.clientY - rect.top;
-
+  // Smooth drag-pan & pinch-zoom camera gesture state (never blocks taps!)
+  var activePointers = {};
+  var dragStart = null, dragMoved = false, pinchStartDist = 0, pinchStartZoom = 1;
+  function handleCanvasTap(sx, sy) {
     if (phase === 'decorate') {
       handleDecorTap(sx, sy);
       return;
     }
 
-    // Check Rooftop Manager's Office Loft tap
+    // Check Connected Office Loft OR Office Door tap (physically walks girlfriend through the door!)
     if (hasExp('exp_office')) {
-      var ohb = getOfficeHitbox();
-      if (Math.hypot(sx - ohb.x, sy - ohb.y) < ohb.r) {
-        openHqModal();
-        sfxPop();
+      var ohb = getOfficeGeometry();
+      var odr = getOfficeDoorRect();
+      if (Math.hypot(sx - ohb.x, sy - ohb.y) < ohb.r || Math.hypot(sx - odr.cx, sy - odr.cy) < odr.r) {
+        goToOffice();
         return;
       }
     }
@@ -4421,7 +4723,70 @@
         return;
       }
     }
+  }
+
+  function pointerDist() {
+    var ks = Object.keys(activePointers);
+    if (ks.length < 2) return 0;
+    var a = activePointers[ks[0]], b = activePointers[ks[1]];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+  canvas.addEventListener('pointerdown', function(ev) {
+    canvas.setPointerCapture && canvas.setPointerCapture(ev.pointerId);
+    var rect = canvas.getBoundingClientRect();
+    var x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+    activePointers[ev.pointerId] = { x: x, y: y };
+    var ks = Object.keys(activePointers);
+    if (ks.length === 1) {
+      dragStart = { x: x, y: y, panX: targetPanX, panY: targetPanY };
+      dragMoved = false;
+    } else if (ks.length === 2) {
+      pinchStartDist = pointerDist();
+      pinchStartZoom = targetUserZoom;
+      dragMoved = true;
+    }
   });
+  canvas.addEventListener('pointermove', function(ev) {
+    if (!activePointers[ev.pointerId]) return;
+    var rect = canvas.getBoundingClientRect();
+    var x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+    activePointers[ev.pointerId] = { x: x, y: y };
+    var ks = Object.keys(activePointers);
+    if (ks.length >= 2 && pinchStartDist > 12) {
+      var d = pointerDist();
+      targetUserZoom = Math.max(0.72, Math.min(1.90, pinchStartZoom * (d / pinchStartDist)));
+      clampPan();
+      bgPanSettleTimer = 0.16;
+      dragMoved = true;
+    } else if (ks.length === 1 && dragStart && phase !== 'decorate') {
+      var dx = x - dragStart.x, dy = y - dragStart.y;
+      if (Math.hypot(dx, dy) > 9) dragMoved = true;
+      if (dragMoved) {
+        targetPanX = dragStart.panX + dx;
+        targetPanY = dragStart.panY + dy;
+        clampPan();
+        bgPanSettleTimer = 0.16;
+      }
+    }
+  });
+  function endPointer(ev) {
+    var rect = canvas.getBoundingClientRect();
+    var x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+    var wasSingleTap = (Object.keys(activePointers).length === 1 && !dragMoved);
+    delete activePointers[ev.pointerId];
+    if (Object.keys(activePointers).length < 2) pinchStartDist = 0;
+    if (Object.keys(activePointers).length === 0) dragStart = null;
+    if (wasSingleTap) handleCanvasTap(x, y);
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('wheel', function(ev) {
+    ev.preventDefault();
+    var factor = ev.deltaY < 0 ? 1.12 : 0.89;
+    targetUserZoom = Math.max(0.72, Math.min(1.90, targetUserZoom * factor));
+    clampPan();
+    bgPanSettleTimer = 0.16;
+  }, { passive: false });
 
   // ==========================================================
   // DECORATE MODE LOGIC
@@ -4992,7 +5357,16 @@
   // Wire UI Events
   document.getElementById('btnDecorate').onclick = function() { toggleDecorateMode(); };
   document.getElementById('btnDoneDecor').onclick = function() { toggleDecorateMode(false); };
-  document.getElementById('btnOffice').onclick = openHqModal;
+  document.getElementById('btnOffice').onclick = goToOffice;
+  document.getElementById('btnZoomIn').onclick = function() {
+    targetUserZoom = Math.min(1.90, targetUserZoom * 1.22); clampPan(); bgPanSettleTimer = 0.14; sfxPop();
+  };
+  document.getElementById('btnZoomOut').onclick = function() {
+    targetUserZoom = Math.max(0.72, targetUserZoom / 1.22); clampPan(); bgPanSettleTimer = 0.14; sfxPop();
+  };
+  document.getElementById('btnZoomReset').onclick = function() {
+    targetUserZoom = 1.0; targetPanX = 0; targetPanY = 0; bgPanSettleTimer = 0.14; sfxPop();
+  };
   document.getElementById('closeHq').onclick = closeModals;
   document.getElementById('btnCollectVault').onclick = function() {
     var amt = (S.hq && S.hq.vault) || 0;
