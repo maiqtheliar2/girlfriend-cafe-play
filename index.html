@@ -1240,7 +1240,36 @@
     prop_tip_jar: 'assets/prop_tip_jar.webp',
     prop_news_rack: 'assets/prop_news_rack.webp',
     prop_umbrella_stand: 'assets/prop_umbrella_stand.webp',
-    prop_pet_bed: 'assets/prop_pet_bed.webp'
+    prop_pet_bed: 'assets/prop_pet_bed.webp',
+    // 6x6 Polish Sheet (36 bespoke icons, frames, vignettes, covers & branch storefronts)
+    prop_parcel: 'assets/prop_parcel.webp',
+    prop_doormat: 'assets/prop_doormat.webp',
+    prop_office_door: 'assets/prop_office_door.webp',
+    prop_office_door_open: 'assets/prop_office_door_open.webp',
+    prop_menu_plaque: 'assets/prop_menu_plaque.webp',
+    prop_scarf_shop: 'assets/prop_scarf_shop.webp',
+    wallart_0: 'assets/wallart_0.webp',
+    wallart_1: 'assets/wallart_1.webp',
+    wallart_2: 'assets/wallart_2.webp',
+    prop_hedge_bush: 'assets/prop_hedge_bush.webp',
+    icon_exp_patio: 'assets/icon_exp_patio.webp',
+    icon_exp_wing: 'assets/icon_exp_wing.webp',
+    icon_exp_conservatory: 'assets/icon_exp_conservatory.webp',
+    icon_fast_walk: 'assets/icon_fast_walk.webp',
+    icon_tray3: 'assets/icon_tray3.webp',
+    icon_staff_speed: 'assets/icon_staff_speed.webp',
+    branch_park: 'assets/branch_park.webp',
+    branch_station: 'assets/branch_station.webp',
+    branch_book: 'assets/branch_book.webp',
+    branch_seaside: 'assets/branch_seaside.webp',
+    polaroid_welcome: 'assets/polaroid_welcome.webp',
+    polaroid_rain: 'assets/polaroid_rain.webp',
+    polaroid_shiba: 'assets/polaroid_shiba.webp',
+    polaroid_club: 'assets/polaroid_club.webp',
+    cover_b1: 'assets/cover_b1.webp', cover_b2: 'assets/cover_b2.webp', cover_b3: 'assets/cover_b3.webp',
+    cover_b4: 'assets/cover_b4.webp', cover_b5: 'assets/cover_b5.webp', cover_b6: 'assets/cover_b6.webp',
+    cover_b7: 'assets/cover_b7.webp', cover_b8: 'assets/cover_b8.webp', cover_b9: 'assets/cover_b9.webp',
+    cover_b10: 'assets/cover_b10.webp', cover_b11: 'assets/cover_b11.webp', cover_b12: 'assets/cover_b12.webp'
   };
   var ASSETS = {};
   (function preloadAssets() {
@@ -3270,17 +3299,24 @@
     var sb0 = streetIso(-9, rmE), sb1 = streetIso(rmE, rmE), sb2 = streetIso(rmE, -9);
     var sb3 = streetIso(sw.maxX, -9), sb4 = streetIso(sw.maxX, sw.maxY), sb5 = streetIso(-9, sw.maxY);
 
-    // Subtle sunlit garden hedge border peeking naturally ABOVE the far-left & far-right sidewalk edges
+    // Illustrated sunlit blooming garden hedge border peeking ABOVE the far-left & far-right sidewalk edges
     ctx.save();
-    ctx.strokeStyle = 'rgba(89, 52, 54, 0.48)'; ctx.lineWidth = Math.max(1.0, 1.2 * s);
+    var hasHedgeSpr = !!getSprite('prop_hedge_bush');
+    var hFilt = n > 0.5 ? 'brightness(0.62) saturate(0.75)' : '';
     var hColA = lerpHex('#849E6A', '#435443', n);
     var hColB = lerpHex('#9EB47A', '#52654D', n);
-    for (var hg = -0.3; hg >= -4.2; hg -= 0.58) {
-      var hpL = streetIso(hg, rmE + 0.03);
-      ctx.fillStyle = (Math.abs(Math.round(hg * 2)) % 2 === 0) ? hColA : hColB;
-      ctx.beginPath(); ctx.arc(hpL.x, hpL.y - 7 * s, 11 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      var hpR = streetIso(rmE + 0.03, hg);
-      ctx.beginPath(); ctx.arc(hpR.x, hpR.y - 7 * s, 11 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    for (var hg = -0.45; hg >= -4.3; hg -= 0.88) {
+      var hpL = streetIso(hg, rmE + 0.06);
+      var hpR = streetIso(rmE + 0.06, hg);
+      if (hasHedgeSpr) {
+        drawSpriteAt('prop_hedge_bush', hpL.x, hpL.y + 4 * s, 38 * s, { anchorY: 0.92, flipX: (Math.abs(Math.round(hg * 2)) % 2 === 1), filter: hFilt });
+        drawSpriteAt('prop_hedge_bush', hpR.x, hpR.y + 4 * s, 38 * s, { anchorY: 0.92, flipX: (Math.abs(Math.round(hg * 2)) % 2 === 0), filter: hFilt });
+      } else {
+        ctx.strokeStyle = 'rgba(89, 52, 54, 0.48)'; ctx.lineWidth = Math.max(1.0, 1.2 * s);
+        ctx.fillStyle = (Math.abs(Math.round(hg * 2)) % 2 === 0) ? hColA : hColB;
+        ctx.beginPath(); ctx.arc(hpL.x, hpL.y - 7 * s, 11 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(hpR.x, hpR.y - 7 * s, 11 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
     }
     ctx.restore();
 
@@ -3862,40 +3898,31 @@
     ctx.fillStyle = nightAlpha > 0.5 ? '#9B6F57' : '#DEB081';
     ctx.beginPath(); ctx.moveTo(st0.x, st0.y); ctx.lineTo(st1.x, st1.y); ctx.lineTo(st2.x, st2.y); ctx.lineTo(st3.x, st3.y); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-    var m0 = iso(dxD - 0.47, rnD - 0.72, 0), m1 = iso(dxD + 0.47, rnD - 0.72, 0), m2 = iso(dxD + 0.47, rnD - 0.08, 0), m3 = iso(dxD - 0.47, rnD - 0.08, 0);
-    ctx.fillStyle = nightAlpha > 0.5 ? '#8F5948' : '#C27E5B';
-    ctx.beginPath();
-    ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.lineTo(m3.x, m3.y);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    var mi0 = iso(dxD - 0.35, rnD - 0.62, 0), mi1 = iso(dxD + 0.35, rnD - 0.62, 0), mi2 = iso(dxD + 0.35, rnD - 0.18, 0), mi3 = iso(dxD - 0.35, rnD - 0.18, 0);
-    ctx.strokeStyle = 'rgba(255, 244, 222, 0.72)'; ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(mi0.x, mi0.y); ctx.lineTo(mi1.x, mi1.y); ctx.lineTo(mi2.x, mi2.y); ctx.lineTo(mi3.x, mi3.y);
-    ctx.closePath(); ctx.stroke();
-    var arL = iso(dxD - 0.13, rnD - 0.34, 0), arTip = iso(dxD, rnD - 0.56, 0), arR = iso(dxD + 0.13, rnD - 0.34, 0);
-    ctx.strokeStyle = 'rgba(255, 247, 230, 0.78)'; ctx.lineWidth = Math.max(1.4, TILE_W * 0.025); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(arL.x, arL.y); ctx.lineTo(arTip.x, arTip.y); ctx.lineTo(arR.x, arR.y); ctx.stroke();
+    var dmC = iso(dxD, rnD - 0.40, 0);
+    if (!drawSpriteAt('prop_doormat', dmC.x, dmC.y, TILE_W * 1.02, { anchorY: 0.50, filter: nightAlpha > 0.5 ? 'brightness(0.75)' : '' })) {
+      var m0 = iso(dxD - 0.47, rnD - 0.72, 0), m1 = iso(dxD + 0.47, rnD - 0.72, 0), m2 = iso(dxD + 0.47, rnD - 0.08, 0), m3 = iso(dxD - 0.47, rnD - 0.08, 0);
+      ctx.fillStyle = nightAlpha > 0.5 ? '#8F5948' : '#C27E5B';
+      ctx.beginPath();
+      ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.lineTo(m3.x, m3.y);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
     ctx.restore();
 
     for (var d = 0; d < S.placedDecor.length; d++) {
       var dec = S.placedDecor[d];
       if (dec.itemId === 'wallart') {
         var wp = iso(dec.gx, dec.gy, wallH * 0.54);
-        var vCol = DECOR_CATALOG[4].variants[dec.variant || 0];
-        var fw = TILE_W * 0.52, fh = fw * 1.18;
-        ctx.save();
-        ctx.fillStyle = '#FFF7EA'; ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.4, TILE_W * 0.03);
-        drawRoundRect(ctx, wp.x - fw / 2, wp.y - fh / 2, fw, fh, 4); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = vCol;
-        ctx.fillRect(wp.x - fw * 0.34, wp.y - fh * 0.35, fw * 0.68, fh * 0.7);
-        ctx.strokeStyle = 'rgba(255, 248, 232, 0.85)'; ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(wp.x, wp.y + fh * 0.2);
-        ctx.quadraticCurveTo(wp.x - fw * 0.08, wp.y - fh * 0.05, wp.x + fw * 0.04, wp.y - fh * 0.2);
-        ctx.moveTo(wp.x, wp.y + fh * 0.05); ctx.lineTo(wp.x - fw * 0.14, wp.y - fh * 0.06);
-        ctx.moveTo(wp.x, wp.y - fh * 0.02); ctx.lineTo(wp.x + fw * 0.14, wp.y - fh * 0.1);
-        ctx.stroke();
-        ctx.restore();
+        var waKey = 'wallart_' + ((dec.variant || 0) % 3);
+        if (!drawSpriteAt(waKey, wp.x, wp.y, TILE_W * 0.62, { anchorY: 0.50, filter: nightAlpha > 0.5 ? 'brightness(0.84)' : '' })) {
+          var vCol = DECOR_CATALOG[4].variants[dec.variant || 0];
+          var fw = TILE_W * 0.52, fh = fw * 1.18;
+          ctx.save();
+          ctx.fillStyle = '#FFF7EA'; ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.4, TILE_W * 0.03);
+          drawRoundRect(ctx, wp.x - fw / 2, wp.y - fh / 2, fw, fh, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = vCol;
+          ctx.fillRect(wp.x - fw * 0.34, wp.y - fh * 0.35, fw * 0.68, fh * 0.7);
+          ctx.restore();
+        }
       } else if (dec.itemId === 'rug') {
         drawPlacedDecor(dec);
       }
@@ -3914,7 +3941,7 @@
       '|n' + Math.round(nightAlpha * 24) +
       '|e' + (S.ownedExpansions || []).join(',') +
       '|l' + (S.lightsOn ? 1 : 0) +
-      '|rd' + (rDay ? 1 : 0) + (rNight ? 1 : 0) +
+      '|rd' + (rDay ? 1 : 0) + (rNight ? 1 : 0) + (getSprite('prop_hedge_bush') ? 1 : 0) + (getSprite('prop_doormat') ? 1 : 0) + (getSprite('wallart_0') ? 1 : 0) +
       '|d' + S.placedDecor.map(function(x) { return x.itemId + x.gx + ',' + x.gy + ':' + (x.variant || 0); }).join(';');
     if (key !== bgCacheKey) {
       buildBgCache();
@@ -4143,14 +4170,17 @@
       }
     }
 
-    // Cozy woven exit doormat along the front-left threshold back to the café
-    var m0 = iso(0.22, 4.42, 0), m1 = iso(1.02, 4.42, 0);
-    var m2 = iso(1.02, 5.42, 0), m3 = iso(0.22, 5.42, 0);
-    ctx.save();
-    ctx.fillStyle = n > 0.5 ? '#8F5948' : '#C27E5B';
-    ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.2, 1.6 * s);
-    ctx.beginPath(); ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.lineTo(m3.x, m3.y); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.restore();
+    // Cozy illustrated exit doormat along the front-left threshold back to the café
+    var omC = iso(0.62, 4.92, 0);
+    if (!drawSpriteAt('prop_doormat', omC.x, omC.y, TILE_W * 0.96, { anchorY: 0.50, filter: n > 0.5 ? 'brightness(0.76)' : '' })) {
+      var m0 = iso(0.22, 4.42, 0), m1 = iso(1.02, 4.42, 0);
+      var m2 = iso(1.02, 5.42, 0), m3 = iso(0.22, 5.42, 0);
+      ctx.save();
+      ctx.fillStyle = n > 0.5 ? '#8F5948' : '#C27E5B';
+      ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.2, 1.6 * s);
+      ctx.beginPath(); ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.lineTo(m3.x, m3.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
   }
 
   function drawOfficeDoor() {
@@ -4191,17 +4221,25 @@
     ctx.moveTo(pL.x, pL.y); ctx.lineTo(pL.x, pL.y - dh);
     ctx.lineTo(pR.x, pR.y - dh); ctx.lineTo(pR.x, pR.y);
     ctx.closePath(); ctx.fill();
-    // Cozy rising wooden stair steps leading straight up into the connected Office!
-    for (var stp = 0; stp < 4; stp++) {
-      var t0 = stp * 0.22;
-      var t1 = t0 + 0.14;
-      ctx.fillStyle = stp % 2 === 0 ? '#E5BA82' : '#CFA068';
+    // Illustrated open office stairwell peek inside the doorway frame!
+    var stairImg = getSprite('prop_office_door_open');
+    if (stairImg) {
+      ctx.save();
       ctx.beginPath();
-      ctx.moveTo(pL.x + 1.5 * s, pL.y - dh * t0);
-      ctx.lineTo(pR.x - 1.5 * s, pR.y - dh * t0);
-      ctx.lineTo(pR.x - 1.5 * s, pR.y - dh * t1);
-      ctx.lineTo(pL.x + 1.5 * s, pL.y - dh * t1);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.moveTo(pL.x, pL.y); ctx.lineTo(pL.x, pL.y - dh);
+      ctx.lineTo(pR.x, pR.y - dh); ctx.lineTo(pR.x, pR.y);
+      ctx.closePath(); ctx.clip();
+      ctx.drawImage(stairImg, pL.x - 2 * s, Math.min(pL.y, pR.y) - dh - 2 * s, (pR.x - pL.x) + 4 * s, dh + Math.abs(wSlopeY) + 4 * s);
+      ctx.restore();
+    } else {
+      for (var stp = 0; stp < 4; stp++) {
+        var t0 = stp * 0.22; var t1 = t0 + 0.14;
+        ctx.fillStyle = stp % 2 === 0 ? '#E5BA82' : '#CFA068';
+        ctx.beginPath();
+        ctx.moveTo(pL.x + 1.5 * s, pL.y - dh * t0); ctx.lineTo(pR.x - 1.5 * s, pR.y - dh * t0);
+        ctx.lineTo(pR.x - 1.5 * s, pR.y - dh * t1); ctx.lineTo(pL.x + 1.5 * s, pL.y - dh * t1);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
     }
     if (S.lightsOn) drawGlow(d.cx, d.cy - 4 * s, 26 * s, 'rgba(255, 232, 152, 0.95)', 0.25 + officeDoorOpen * 0.45);
 
@@ -4376,6 +4414,10 @@
       }
       if (S.lightsOn) {
         drawGlow(p.x - bkW * 0.07, p.y - bkW * 0.72, 34 * s, 'rgba(255, 236, 168, 0.95)', 0.32 + nightAlpha * 0.58);
+      }
+      // Mini Staff Pick chalkboard easel tucked neatly beside the Bookshop Nook
+      if (isGrandHall()) {
+        drawSpriteAt('prop_menu_plaque', p.x + bkW * 0.56, p.y + TILE_H * 0.36, TILE_W * 0.52, { anchorY: 0.94 });
       }
       bubbleZ = isGrandHall() ? 104 * s : 96 * s;
     } else if (st.id === 'counter') {
@@ -5062,11 +5104,14 @@
         depth: ENTRANCE.gx + (getRoomGridN() - 0.35),
         fn: function() {
           var pp = iso(ENTRANCE.gx, getRoomGridN() - 0.38, Math.abs(Math.sin(clockT * 4)) * 6);
-          ctx.fillStyle = '#E6B980'; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
-          drawRoundRect(ctx, pp.x - 13, pp.y - 20, 26, 20, 4); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#E47F7B';
-          ctx.fillRect(pp.x - 3, pp.y - 20, 6, 20);
-          ctx.fillRect(pp.x - 13, pp.y - 12, 26, 5);
+          var sP = TILE_W / 60;
+          if (!drawSpriteAt('prop_parcel', pp.x, pp.y + 4 * sP, 38 * sP, { anchorY: 0.90 })) {
+            ctx.fillStyle = '#E6B980'; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+            drawRoundRect(ctx, pp.x - 13, pp.y - 20, 26, 20, 4); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#E47F7B';
+            ctx.fillRect(pp.x - 3, pp.y - 20, 6, 20);
+            ctx.fillRect(pp.x - 13, pp.y - 12, 26, 5);
+          }
         }
       });
     }
@@ -5772,23 +5817,25 @@
         var shopSprite = null;
         if (currentShopTab === 'tables') shopSprite = 'table_bistro_duo';
         else if (currentShopTab === 'expand') {
-          shopSprite = it.id === 'exp_office' ? 'prop_office_desk'
-            : (it.id === 'exp_grand_hall' ? 'hall_day'
-            : (it.id === 'chairs_base' ? 'chair_wood'
-            : (it.id === 'exp_conservatory' ? 'prop_olive_tree' : 'patio_planter')));
+          var expSprMap = {
+            chairs_base: 'chair_wood', exp_patio: 'icon_exp_patio',
+            exp_wing: 'icon_exp_wing', exp_conservatory: 'icon_exp_conservatory',
+            exp_grand_hall: 'hall_day', exp_office: 'prop_office_door'
+          };
+          shopSprite = expSprMap[it.id] || 'patio_planter';
         } else if (currentShopTab === 'decor') {
           var decorSprMap = {
             rug: 'prop_rug_round', monstera: 'decor_monstera', lamp: 'decor_lamp',
-            armchair: 'decor_armchair', wallart: 'prop_corkboard', scarf: 'rocky_sleepy',
+            armchair: 'decor_armchair', wallart: 'wallart_0', scarf: 'prop_scarf_shop',
             lavender: 'prop_lavender_pot', olive_tree: 'prop_olive_tree',
             record_player: 'prop_record_player', cake_stand: 'prop_cake_stand'
           };
           shopSprite = decorSprMap[it.id] || 'decor_monstera';
         } else {
           var upgSprMap = {
-            staff_hana: 'staff_hana', staff_leo: 'staff_leo', staff_speed: 'icon_heart',
-            fast_brew: 'station_coffee', fast_walk: 'barista', tray3: 'prop_condiments',
-            tip_jar: 'prop_tip_jar', parcel: 'icon_pastry'
+            staff_hana: 'staff_hana', staff_leo: 'staff_leo', staff_speed: 'icon_staff_speed',
+            fast_brew: 'station_coffee', fast_walk: 'icon_fast_walk', tray3: 'icon_tray3',
+            tip_jar: 'prop_tip_jar', parcel: 'prop_parcel'
           };
           shopSprite = upgSprMap[it.id] || 'prop_tip_jar';
         }
@@ -5891,7 +5938,7 @@
         var c = document.createElement('button');
         c.className = 'bp-card' + (isMatch ? ' match' : '');
         c.innerHTML =
-          '<div class="bp-cover" style="background:' + chosen.col + ';">' + mInfo.icon + '</div>' +
+          '<img src="assets/cover_' + chosen.id + '.webp" alt="" style="width:52px;height:66px;object-fit:contain;display:block;border-radius:4px;">' +
           '<div class="bp-title">' + chosen.title + '</div>' +
           '<div class="bp-badge">' + (isMatch ? '★ Match' : (isStaff ? '★ Pick' : mInfo.label)) + '</div>';
         c.onclick = function() {
@@ -5969,10 +6016,18 @@
       var det = document.createElement('div');
       det.className = 'scrap-card';
       var mInf = BOOK_MOODS[sel.mood];
-      det.innerHTML =
+      det.style.display = 'flex'; det.style.gap = '10px'; det.style.alignItems = 'center';
+      var covHtml = selGot
+        ? '<img src="assets/cover_' + sel.id + '.webp" alt="" style="width:52px;height:68px;object-fit:contain;flex-shrink:0;">'
+        : '<div class="bp-cover" style="background:#EAD9C3;color:#9A7A63;width:46px;height:60px;flex-shrink:0;">?</div>';
+      var bodyDiv = document.createElement('div');
+      bodyDiv.style.flex = '1';
+      bodyDiv.innerHTML =
         '<div class="scrap-date">' + mInf.icon + ' ' + mInf.label + (selGot ? ' • In Collection' : ' • Undiscovered') + '</div>' +
         '<div class="scrap-title">' + (selGot ? sel.title : 'Locked Spine') + '</div>' +
         '<div class="scrap-note">' + (selGot ? sel.blurb : 'Pick and serve this mood at the Bookshop Nook to add it to your shelf!') + '</div>';
+      det.innerHTML = covHtml;
+      det.appendChild(bodyDiv);
       if (selGot && sel.id !== S.staffPickId) {
         var setBtn = document.createElement('button');
         setBtn.className = 'buy-btn';
@@ -5984,7 +6039,7 @@
           showToast('Staff Pick: "' + sel.short + '" (+2 ♥!)');
           renderScrapbook();
         };
-        det.appendChild(setBtn);
+        bodyDiv.appendChild(setBtn);
       }
       list.appendChild(det);
       return;
@@ -5999,10 +6054,10 @@
     var stRow = document.createElement('div');
     stRow.className = 'scrap-stamps';
     var stampDefs = [
-      { id: 'loc_park', short: 'Park', col: '#CFE0B8' },
-      { id: 'loc_station', short: 'Platform', col: '#FFE2A8' },
-      { id: 'loc_book', short: 'Bookshop', col: '#E8CFC8' },
-      { id: 'loc_seaside', short: 'Harbor', col: '#CBE4EE' }
+      { id: 'loc_park', short: 'Park', col: '#CFE0B8', spr: 'branch_park' },
+      { id: 'loc_station', short: 'Platform', col: '#FFE2A8', spr: 'branch_station' },
+      { id: 'loc_book', short: 'Bookshop', col: '#E8CFC8', spr: 'branch_book' },
+      { id: 'loc_seaside', short: 'Harbor', col: '#CBE4EE', spr: 'branch_seaside' }
     ];
     for (var st = 0; st < stampDefs.length; st++) {
       var sd = stampDefs[st];
@@ -6010,19 +6065,30 @@
       var chip = document.createElement('div');
       chip.className = 'stamp-chip' + (sOpen ? '' : ' locked');
       if (sOpen) chip.style.background = sd.col;
-      chip.innerHTML = '<div style="font-size:15px;">' + (sOpen ? '★' : '☆') + '</div><div>' + sd.short + '</div>';
+      chip.innerHTML = '<img src="assets/' + sd.spr + '.webp" alt="" style="width:28px;height:28px;object-fit:contain;margin:0 auto 2px;display:block;' + (sOpen ? '' : 'filter:grayscale(1) opacity(0.55);') + '"><div>' + sd.short + '</div>';
       stRow.appendChild(chip);
     }
     list.appendChild(stRow);
+    var noteThumbMap = {
+      welcome: 'polaroid_welcome', first_day: 'polaroid_welcome', new_table: 'table_bistro_duo',
+      parcel_opened: 'prop_parcel', day_three: 'polaroid_shiba', office_open: 'prop_office_door',
+      first_franchise: 'branch_park', rainy_shift: 'polaroid_rain', conservatory_open: 'icon_exp_conservatory',
+      grand_hall_open: 'cafe_hall_day', book_club: 'polaroid_club', streak_five: 'icon_staff_speed',
+      stamp_park: 'branch_park', stamp_station: 'branch_station', stamp_book: 'branch_book', stamp_seaside: 'branch_seaside'
+    };
     for (var i = 0; i < SCRAPBOOK_NOTES.length; i++) {
       var n = SCRAPBOOK_NOTES[i];
       var isOpen = S.unlockedNotes.indexOf(n.id) >= 0;
       var card = document.createElement('div');
       card.className = 'scrap-card' + (isOpen ? '' : ' locked');
-      card.innerHTML =
-        '<div class="scrap-date">' + (isOpen ? 'Unlocked Memory' : n.unlockText) + '</div>' +
+      card.style.display = 'flex'; card.style.gap = '10px'; card.style.alignItems = 'center';
+      var tKey = noteThumbMap[n.id] || 'polaroid_welcome';
+      var thumbHtml = '<div style="width:46px;height:46px;border-radius:10px;border:2px solid var(--line);background:' + (isOpen ? '#FFFDF8' : '#E7D8C3') + ';display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">' +
+        (isOpen ? '<img src="assets/' + tKey + '.webp" alt="" style="width:40px;height:40px;object-fit:contain;border-radius:6px;">' : '<span style="font-size:16px;color:#9A7A63;font-weight:900;">?</span>') + '</div>';
+      card.innerHTML = thumbHtml +
+        '<div style="flex:1;"><div class="scrap-date">' + (isOpen ? 'Unlocked Memory' : n.unlockText) + '</div>' +
         '<div class="scrap-title">' + (isOpen ? n.title : 'Locked Polaroid') + '</div>' +
-        '<div class="scrap-note">' + (isOpen ? n.note : 'Keep running your cozy café to unlock this memory.') + '</div>';
+        '<div class="scrap-note">' + (isOpen ? n.note : 'Keep running your cozy café to unlock this memory.') + '</div></div>';
       list.appendChild(card);
     }
   }
@@ -6047,29 +6113,36 @@
     renderHq();
   }
 
+  var BRANCH_SPR_MAP = { loc_park: 'branch_park', loc_station: 'branch_station', loc_book: 'branch_book', loc_seaside: 'branch_seaside' };
   function renderHqMapSvg() {
     var openIds = getOpenBranchIds();
+    // Cozy pastel watercolor town backdrop (parchment, sage park, pond, tram rail curve, harbor sea)
+    var bg =
+      '<rect x="0" y="0" width="340" height="84" rx="10" fill="#FBF0D9"/>' +
+      '<ellipse cx="86" cy="52" rx="48" ry="26" fill="#DCE8C8" opacity="0.88"/>' +
+      '<ellipse cx="96" cy="60" rx="16" ry="7" fill="#C4E0EB" opacity="0.9"/>' +
+      '<path d="M292 0 Q276 42 296 84 L340 84 L340 0 Z" fill="#C9E2EC" opacity="0.92"/>' +
+      '<path d="M308 16 q8 -4 16 0 M302 44 q10 -4 20 0 M312 68 q8 -4 16 0" fill="none" stroke="#9AC0D1" stroke-width="1.5" stroke-linecap="round"/>' +
+      '<path d="M128 0 Q168 38 228 18" fill="none" stroke="#CBB59F" stroke-width="2" stroke-dasharray="3 3"/>' +
+      '<path d="M0 44 Q145 36 286 38" fill="none" stroke="#EAD6B8" stroke-width="12" stroke-linecap="round"/>';
     var lines = '';
-    var nodes = '<g><circle cx="28" cy="39" r="11" fill="#FFD68A" stroke="#593436" stroke-width="2.2"/>' +
-      '<text x="28" y="42.5" font-size="9" font-weight="800" fill="#593436" text-anchor="middle">HQ</text>' +
-      '<text x="28" y="61" font-size="8.5" font-weight="700" fill="#593436" text-anchor="middle">Flagship</text></g>';
+    var nodes = '<g><image href="assets/cafe_hall_day.webp" x="12" y="20" width="32" height="32"/>' +
+      '<text x="28" y="61" font-size="8.2" font-weight="800" fill="#593436" text-anchor="middle">Flagship</text></g>';
     for (var i = 0; i < FRANCHISE_LOCATIONS.length; i++) {
       var loc = FRANCHISE_LOCATIONS[i];
       var isOpen = openIds.indexOf(loc.id) >= 0;
-      var prevX = i === 0 ? 28 : FRANCHISE_LOCATIONS[i - 1].mx;
-      var prevY = i === 0 ? 39 : FRANCHISE_LOCATIONS[i - 1].my;
-      lines += '<line x1="' + prevX + '" y1="' + prevY + '" x2="' + loc.mx + '" y2="' + loc.my +
-        '" stroke="' + (isOpen ? '#7E9A68' : '#CBB39B') + '" stroke-width="2.4" stroke-dasharray="' + (isOpen ? 'none' : '4 3') + '"/>';
+      var prevX = i === 0 ? 32 : FRANCHISE_LOCATIONS[i - 1].mx;
+      var prevY = i === 0 ? 38 : FRANCHISE_LOCATIONS[i - 1].my + 4;
+      lines += '<line x1="' + prevX + '" y1="' + prevY + '" x2="' + loc.mx + '" y2="' + (loc.my + 4) +
+        '" stroke="' + (isOpen ? '#7E9A68' : '#BEA48E') + '" stroke-width="2.2" stroke-dasharray="' + (isOpen ? 'none' : '4 3') + '"/>';
       var shortName = loc.name.split(' ')[0];
-      nodes += '<g><circle cx="' + loc.mx + '" cy="' + loc.my + '" r="' + (isOpen ? 10 : 8.5) +
-        '" fill="' + (isOpen ? '#CFE0B8' : '#FFF7EA') + '" stroke="#593436" stroke-width="2" ' +
-        (isOpen ? '' : 'stroke-dasharray="3 2"') + '/>' +
-        '<text x="' + loc.mx + '" y="' + (loc.my + 3.2) + '" font-size="8.5" font-weight="800" fill="#593436" text-anchor="middle">' +
-        (isOpen ? '♥' : '+') + '</text>' +
-        '<text x="' + loc.mx + '" y="' + (loc.my + (loc.my < 35 ? 19 : -13)) +
-        '" font-size="8" font-weight="700" fill="#593436" text-anchor="middle">' + shortName + '</text></g>';
+      var bSpr = BRANCH_SPR_MAP[loc.id] || 'branch_park';
+      nodes += '<g><circle cx="' + loc.mx + '" cy="' + (loc.my + 4) + '" r="15" fill="' + (isOpen ? '#FFFDF8' : '#F3E7D4') + '" stroke="#593436" stroke-width="1.8" ' + (isOpen ? '' : 'stroke-dasharray="3 2"') + '/>' +
+        '<image href="assets/' + bSpr + '.webp" x="' + (loc.mx - 12) + '" y="' + (loc.my - 8) + '" width="24" height="24" opacity="' + (isOpen ? '1' : '0.45') + '"/>' +
+        '<text x="' + loc.mx + '" y="' + (loc.my + (loc.my < 32 ? 29 : -15)) +
+        '" font-size="8" font-weight="800" fill="#593436" text-anchor="middle">' + shortName + '</text></g>';
     }
-    return '<svg viewBox="0 0 340 72" width="100%" height="68" style="display:block;">' + lines + nodes + '</svg>';
+    return '<svg viewBox="0 0 340 84" width="100%" height="78" style="display:block;border-radius:10px;border:1.5px solid rgba(89,52,54,0.2);">' + bg + lines + nodes + '</svg>';
   }
 
   function renderHq() {
@@ -6101,8 +6174,9 @@
         var card = document.createElement('div');
         if (!b) {
           card.className = 'hq-card locked';
+          var bIconL = BRANCH_SPR_MAP[loc.id] || 'branch_park';
           card.innerHTML =
-            '<div class="hq-card-top"><div><div class="hq-card-title">' + loc.name + '</div>' +
+            '<div class="hq-card-top" style="gap:10px;align-items:center;"><img src="assets/' + bIconL + '.webp" alt="" style="width:42px;height:42px;object-fit:contain;flex-shrink:0;filter:grayscale(0.7) opacity(0.75);"><div style="flex:1;"><div class="hq-card-title">' + loc.name + '</div>' +
             '<div class="hq-card-sub">' + loc.desc + ' Base: +' + loc.basePayout + ' ♥/shift.</div></div></div>';
           var openBtn = document.createElement('button');
           openBtn.className = 'buy-btn';
@@ -6134,9 +6208,11 @@
         var isMatch = (focus === loc.favFocus);
 
         card.className = 'hq-card';
+        var bIconO = BRANCH_SPR_MAP[loc.id] || 'branch_park';
         card.innerHTML =
-          '<div class="hq-card-top">' +
-            '<div><div class="hq-card-title">' + loc.name + '</div>' +
+          '<div class="hq-card-top" style="gap:10px;align-items:center;">' +
+            '<img src="assets/' + bIconO + '.webp" alt="" style="width:44px;height:44px;object-fit:contain;flex-shrink:0;">' +
+            '<div style="flex:1;"><div class="hq-card-title">' + loc.name + '</div>' +
             '<div class="hq-card-sub">' + loc.desc + '</div></div>' +
             '<div class="hq-stars" title="Branch Rating">' + starsStr + '</div>' +
           '</div>' +
