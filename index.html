@@ -1074,7 +1074,18 @@
     setTimeout(function() { playTone(784, 0.2, 'triangle', 0.09); }, 140);
   }
 
-  // Procedural Cozy Lo-Fi Ambience (soft rain/vinyl bed + gentle Rhodes chords — zero external files!)
+  // CC0 1.0 Public Domain Lo-Fi Tracks (from btahir/open-lofi) + soft rain bed & Rhodes fallback
+  var LOFI_TRACKS = {
+    sunny:   { src: 'assets/audio/sunny.mp3',   title: 'Porchlight Golden Hour' },
+    blossom: { src: 'assets/audio/blossom.mp3', title: 'Petals in the Breeze' },
+    rain:    { src: 'assets/audio/rain.mp3',    title: 'Rain on the Boulevard' },
+    evening: { src: 'assets/audio/evening.mp3', title: 'Stacks of Quiet Books' }
+  };
+  var LOFI_VOL = 0.28;
+  var lofiAudios = {};
+  var lofiActiveKey = null;
+  var lofiFadeTimers = {};
+  var lofiFailed = false;
   var ambGain = null, ambNoiseFilter = null, ambNoiseGain = null, ambChordTimer = null, ambChordIdx = 0;
   var LOFI_CHORDS = [
     [174.61, 220.00, 261.63, 329.63], // Fmaj7
@@ -1082,6 +1093,49 @@
     [146.83, 174.61, 220.00, 261.63], // Dm7
     [130.81, 164.81, 196.00, 246.94]  // Cmaj7
   ];
+  function getDesiredLofiKey() {
+    var isEve = (typeof phase !== 'undefined' && (phase === 'night' || (phase === 'decorate' && (servedToday >= dayQuota || endedEarly))));
+    if (isEve) return 'evening';
+    if (currentWeather === 'rain') return 'rain';
+    if (currentWeather === 'blossom') return 'blossom';
+    return 'sunny';
+  }
+  function getLofiAudio(key) {
+    if (!lofiAudios[key]) {
+      var a = new Audio();
+      a.src = LOFI_TRACKS[key].src;
+      a.loop = true;
+      a.preload = 'none';
+      a.volume = 0;
+      a.onerror = function() {
+        lofiFailed = true;
+        if (S.ambienceOn && S.soundOn && !ambChordTimer) {
+          playLofiChord();
+          ambChordTimer = setInterval(playLofiChord, 4400);
+        }
+      };
+      lofiAudios[key] = a;
+    }
+    return lofiAudios[key];
+  }
+  function fadeAudioTo(key, audio, targetVol, ms, pauseAtZero) {
+    if (lofiFadeTimers[key]) { clearInterval(lofiFadeTimers[key]); delete lofiFadeTimers[key]; }
+    var startVol = audio.volume;
+    var steps = Math.max(1, Math.round(ms / 40));
+    var step = 0;
+    lofiFadeTimers[key] = setInterval(function() {
+      step++;
+      var t = Math.min(1, step / steps);
+      try { audio.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * t)); } catch (e) {}
+      if (t >= 1) {
+        clearInterval(lofiFadeTimers[key]);
+        delete lofiFadeTimers[key];
+        if (pauseAtZero && targetVol <= 0.001) {
+          try { audio.pause(); } catch (e) {}
+        }
+      }
+    }, 40);
+  }
   function ensureAmbienceNodes() {
     var ac = getAudio();
     if (!ac) return null;
@@ -1089,7 +1143,7 @@
       ambGain = ac.createGain();
       ambGain.gain.value = 0;
       ambGain.connect(ac.destination);
-      // Soft pink-ish noise buffer for gentle rain patter / warm café vinyl crackle
+      // Soft pink-ish noise buffer for gentle rain patter during Gentle Rain weather
       var bufLen = ac.sampleRate * 2;
       var buf = ac.createBuffer(1, bufLen, ac.sampleRate);
       var data = buf.getChannelData(0);
@@ -1107,7 +1161,7 @@
       ambNoiseFilter.frequency.value = 720;
       ambNoiseFilter.Q.value = 0.7;
       ambNoiseGain = ac.createGain();
-      ambNoiseGain.gain.value = 0.05;
+      ambNoiseGain.gain.value = 0.0;
       src.connect(ambNoiseFilter);
       ambNoiseFilter.connect(ambNoiseGain);
       ambNoiseGain.connect(ambGain);
@@ -1142,20 +1196,50 @@
   function syncAmbience() {
     if (S.ambienceOn && S.soundOn) {
       var ac = ensureAmbienceNodes();
-      if (!ac) return;
       var isRain = (currentWeather === 'rain');
-      ambNoiseFilter.frequency.setTargetAtTime(isRain ? 1150 : 620, ac.currentTime, 0.3);
-      ambNoiseGain.gain.setTargetAtTime(isRain ? 0.14 : 0.025, ac.currentTime, 0.3);
-      ambGain.gain.setTargetAtTime(0.9, ac.currentTime, 0.2);
-      if (!ambChordTimer) {
-        playLofiChord();
-        ambChordTimer = setInterval(playLofiChord, 4400);
+      if (ac && ambNoiseFilter && ambNoiseGain && ambGain) {
+        ambNoiseFilter.frequency.setTargetAtTime(isRain ? 1150 : 620, ac.currentTime, 0.3);
+        ambNoiseGain.gain.setTargetAtTime(isRain ? 0.11 : 0.0, ac.currentTime, 0.3);
+        ambGain.gain.setTargetAtTime(0.9, ac.currentTime, 0.2);
+      }
+      var nextKey = getDesiredLofiKey();
+      if (lofiActiveKey && lofiActiveKey !== nextKey && lofiAudios[lofiActiveKey]) {
+        fadeAudioTo(lofiActiveKey, lofiAudios[lofiActiveKey], 0, 700, true);
+      }
+      lofiActiveKey = nextKey;
+      try {
+        var el = getLofiAudio(nextKey);
+        var playPromise = el.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise.then(function() {
+            lofiFailed = false;
+            if (ambChordTimer) { clearInterval(ambChordTimer); ambChordTimer = null; }
+            fadeAudioTo(nextKey, el, LOFI_VOL, 650, false);
+          }).catch(function() {
+            // Autoplay blocked before first gesture or file error — keep soft chords ready silently
+            if (lofiFailed && !ambChordTimer) {
+              playLofiChord();
+              ambChordTimer = setInterval(playLofiChord, 4400);
+            }
+          });
+        } else {
+          fadeAudioTo(nextKey, el, LOFI_VOL, 650, false);
+        }
+      } catch (e) {
+        if (!ambChordTimer) {
+          playLofiChord();
+          ambChordTimer = setInterval(playLofiChord, 4400);
+        }
       }
     } else {
       if (ambGain && audioCtx) {
         try { ambGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.12); } catch (e) {}
       }
       if (ambChordTimer) { clearInterval(ambChordTimer); ambChordTimer = null; }
+      for (var k in lofiAudios) {
+        if (lofiAudios.hasOwnProperty(k)) fadeAudioTo(k, lofiAudios[k], 0, 320, true);
+      }
+      lofiActiveKey = null;
     }
   }
 
@@ -2231,6 +2315,7 @@
     if (activeRoom === 'cafe') document.getElementById('nightCta').style.display = 'flex';
     syncZoomDock();
     updateHud();
+    if (typeof syncAmbience === 'function' && S.ambienceOn) syncAmbience();
     var cpNight = iso(STATIONS[4].gx, STATIONS[4].gy, 34);
     spawnSparkles(cpNight.x, cpNight.y, '#FFE28A', early ? 14 : 22);
     spawnFloatText(cpNight.x, cpNight.y - 18, early ? 'Closing Early!' : 'Shift Bonus! +5 ♥', '#D98B38');
@@ -6464,7 +6549,8 @@
     if (S.ambienceOn && !S.soundOn) S.soundOn = true;
     saveState(); updateHud(); syncAmbience();
     document.getElementById('btnAudio').style.opacity = S.soundOn ? '1' : '0.5';
-    showToast(S.ambienceOn ? 'Cozy Lo-Fi Ambience: ON ♪' : 'Cozy Lo-Fi Ambience: OFF');
+    var trk = LOFI_TRACKS[getDesiredLofiKey()];
+    showToast(S.ambienceOn ? ('♪ ' + trk.title) : 'Lo-Fi Music: OFF');
   };
   document.getElementById('btnAudio').onclick = function() {
     S.soundOn = !S.soundOn; saveState();
