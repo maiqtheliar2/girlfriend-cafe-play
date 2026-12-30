@@ -325,6 +325,70 @@
   .scrap-date { font-size: 11px; font-weight: 800; color: #9F6226; text-transform: uppercase; }
   .scrap-title { font-size: 14px; font-weight: 800; margin: 2px 0 4px; }
   .scrap-note { font-size: 12.5px; line-height: 1.4; color: var(--plum-soft); }
+  .scrap-tabs { display: flex; gap: 6px; padding: 10px 12px 2px; background: #FFF5E6; border-bottom: 2px solid var(--line); }
+  .book-shelf {
+    background: linear-gradient(180deg, #F3DFC1 0%, #E7CBA3 100%);
+    border: 2px solid var(--line); border-radius: 14px;
+    padding: 10px 8px 0; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 3px 0 rgba(89,52,54,0.16); overflow: hidden;
+  }
+  .book-shelf-row {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px;
+    padding: 0 2px 9px; margin: 0 -8px; padding-left: 10px; padding-right: 10px;
+    border-bottom: 9px solid #B57A4E;
+  }
+  .book-spine {
+    height: 62px; border-radius: 4px 4px 2px 2px;
+    border: 2px solid var(--line); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    writing-mode: vertical-rl; text-orientation: mixed;
+    font-size: 8.5px; font-weight: 800; color: #FFFDF8;
+    padding: 4px 1px; text-align: center; overflow: hidden;
+    text-shadow: 0 1px 0 rgba(89,52,54,0.45);
+    transition: transform 0.12s ease;
+    position: relative;
+  }
+  .book-spine:active { transform: translateY(-4px); }
+  .book-spine.locked {
+    background: rgba(255,248,236,0.52) !important;
+    border-style: dashed; color: #9A7A63; text-shadow: none;
+  }
+  .book-spine.picked { box-shadow: 0 0 0 2px #FFD25A, 0 -4px 0 #FFD25A; transform: translateY(-4px); }
+  .book-picker-bg {
+    position: fixed; inset: 0; background: rgba(58, 36, 40, 0.34);
+    display: none; align-items: flex-end; justify-content: center;
+    z-index: 32; padding: 14px 12px max(18px, env(safe-area-inset-bottom));
+  }
+  .book-picker-bg.show { display: flex; }
+  .book-picker-sheet {
+    width: 100%; max-width: 420px; background: var(--cream);
+    border: 2.5px solid var(--line); border-radius: 20px;
+    box-shadow: 0 8px 0 rgba(89,52,54,0.22); overflow: hidden;
+  }
+  .bp-head {
+    background: #F7E1BE; border-bottom: 2px solid var(--line);
+    padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .bp-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
+  .bp-card {
+    background: #FFFDF8; border: 2px solid var(--line); border-radius: 14px;
+    padding: 9px 7px; text-align: center; cursor: pointer;
+    box-shadow: 0 3px 0 rgba(89,52,54,0.16); display: flex; flex-direction: column;
+    align-items: center; gap: 5px; transition: transform 0.1s ease;
+  }
+  .bp-card:active { transform: translateY(2px); }
+  .bp-card.match { background: #FFF5D2; border-color: #C7822E; box-shadow: 0 3px 0 #C7822E; }
+  .bp-cover {
+    width: 42px; height: 54px; border-radius: 4px 8px 8px 4px;
+    border: 2px solid var(--line); display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: #FFFDF8; font-weight: 900;
+    box-shadow: inset 5px 0 0 rgba(0,0,0,0.14);
+  }
+  .bp-title { font-size: 10.5px; font-weight: 800; line-height: 1.2; color: var(--line); }
+  .bp-badge {
+    font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+    border: 1.5px solid var(--line); background: #FFE2A8; color: var(--line);
+  }
   .scrap-summary {
     background: #F6ECD6; border: 2px solid var(--line); border-radius: 14px;
     padding: 8px 10px; margin-bottom: 10px;
@@ -564,7 +628,25 @@
       <div class="url-bar">Girlfriend's Café — Polaroid Scrapbook</div>
       <button class="close-x" id="closeScrap">&times;</button>
     </div>
+    <div class="scrap-tabs">
+      <button class="tab-btn active" id="scrapTabNotes" style="flex:1;">Polaroids</button>
+      <button class="tab-btn" id="scrapTabBooks" style="flex:1;">Bookshelf</button>
+    </div>
     <div class="shop-list" id="scrapList" style="padding-top:12px;"></div>
+  </div>
+</div>
+
+<!-- Cozy 3-Card Book Picker Popover -->
+<div class="book-picker-bg" id="bookPickerModal">
+  <div class="book-picker-sheet">
+    <div class="bp-head">
+      <div>
+        <div style="font-size:13.5px;font-weight:800;" id="bpTitle">Pick a Book from the Nook</div>
+        <div style="font-size:11px;font-weight:700;color:var(--plum-soft);" id="bpSub">Every pick works — match their mood for +2 ♥!</div>
+      </div>
+      <button class="close-x" id="closeBookPicker">&times;</button>
+    </div>
+    <div class="bp-cards" id="bpCards"></div>
   </div>
 </div>
 
@@ -674,6 +756,12 @@
       title: 'The Grand Corner Hall',
       unlockText: 'Build Grand Corner Café Hall',
       note: 'Three tall arched windows, golden afternoon sunbeams, and all the room in the world for regulars and Rocky!'
+    },
+    {
+      id: 'book_club',
+      title: 'Book Club Afternoon',
+      unlockText: 'Serve a book on Book Club Day',
+      note: 'Pages turning, warm mugs clinking, and everyone trading favorite chapters by the sunlit bookshelf!'
     },
     {
       id: 'streak_five',
@@ -792,6 +880,35 @@
   // ==========================================================
   // PERSISTENT STATE
   // ==========================================================
+  // Curated 12-Book Cozy Café Library (3 moods: heart, rainy, adv — swap titles anytime!)
+  var BOOK_MOODS = {
+    heart: { label: 'Heartwarming', icon: '♥', col: '#D97C78' },
+    rainy: { label: 'Rainy-Day',    icon: '☁', col: '#7297AB' },
+    adv:   { label: 'Adventure',    icon: '✦', col: '#759661' }
+  };
+  var BOOK_CATALOG = [
+    { id: 'b1',  mood: 'heart', title: 'Tea for Two in Autumn',      short: 'Autumn Tea',   col: '#D97C78', blurb: 'Two shy neighbors bond over cinnamon tea and borrowed paperbacks.' },
+    { id: 'b2',  mood: 'heart', title: 'The Sleepy Shiba Club',      short: 'Sleepy Shiba', col: '#CE8C5E', blurb: 'A fluffy pup brings a whole quiet street together every Sunday morning.' },
+    { id: 'b3',  mood: 'heart', title: 'Letters to a Baker',         short: 'Baker Letters',col: '#C98FA6', blurb: 'Sweet handwritten notes tucked inside brown croissant bags.' },
+    { id: 'b4',  mood: 'heart', title: 'Porchlight Promises',        short: 'Porchlight',   col: '#D48A78', blurb: 'Warm late-night talks on a honey-oak porch under fairy lights.' },
+    { id: 'b5',  mood: 'rainy', title: 'Windowpane Recipes',         short: 'Rain Recipes', col: '#6D92A6', blurb: 'Comforting soup, oat latte, and toast ideas for soft rainy afternoons.' },
+    { id: 'b6',  mood: 'rainy', title: 'The Quiet Bookshop',         short: 'Quiet Shop',   col: '#6E7F9C', blurb: 'A tucked-away corner store that always stocks the exact book you need.' },
+    { id: 'b7',  mood: 'rainy', title: 'Wool Socks & Cinnamon',      short: 'Wool & Spice', col: '#84789C', blurb: 'Gentle essays about slowing down when clouds drift past the café.' },
+    { id: 'b8',  mood: 'rainy', title: 'Harbor Fog Mysteries',       short: 'Harbor Fog',   col: '#5F8794', blurb: 'A charming detective solves missing-jam-jar mysteries by the pier.' },
+    { id: 'b9',  mood: 'adv',   title: 'Postcards from Willow Park', short: 'Willow Park',  col: '#749461', blurb: 'Illustrated field notes of ducks, bridges, and picnic spots.' },
+    { id: 'b10', mood: 'adv',   title: 'Lanterns Over Kyoto',        short: 'Kyoto Walk',   col: '#668C74', blurb: 'Strolling quiet alleyways in search of the fluffiest matcha cake.' },
+    { id: 'b11', mood: 'adv',   title: 'The Rooftop Garden Club',    short: 'Roof Garden',  col: '#8B9A5A', blurb: 'Friends turn a tiny sunny rooftop into a blooming lavender oasis.' },
+    { id: 'b12', mood: 'adv',   title: 'Maps of Little Cafés',       short: 'Café Maps',    col: '#5E8A6E', blurb: 'Hand-drawn travel sketches of hidden espresso bars around the world.' }
+  ];
+  function getBookById(id) {
+    for (var i = 0; i < BOOK_CATALOG.length; i++) if (BOOK_CATALOG[i].id === id) return BOOK_CATALOG[i];
+    return BOOK_CATALOG[0];
+  }
+  function isBookClubDay() {
+    return (S.day % 3 === 0) || currentWeather === 'rain';
+  }
+  var pickedBookInfo = null; // { id, mood, title } when girlfriend picks a book onto her tray
+
   var SAVE_KEY = 'willow_brew_iso_v4';
   var defaultState = {
     day: 1,
@@ -813,6 +930,9 @@
     shibaScarfVariant: 0,
     unlockedNotes: ['welcome'],
     unreadNotes: false,
+    booksCollected: ['b1'],
+    booksSold: 0,
+    staffPickId: 'b1',
     hq: {
       vault: 0,
       lastEvent: null,
@@ -832,6 +952,9 @@
       if (!merged.hq || typeof merged.hq !== 'object') merged.hq = { vault: 0, lastEvent: null, branches: {} };
       if (!merged.hq.branches || typeof merged.hq.branches !== 'object') merged.hq.branches = {};
       if (typeof merged.hq.vault !== 'number') merged.hq.vault = 0;
+      if (!Array.isArray(merged.booksCollected)) merged.booksCollected = ['b1'];
+      if (typeof merged.booksSold !== 'number') merged.booksSold = 0;
+      if (!merged.staffPickId) merged.staffPickId = 'b1';
 
       // Cleanly migrate any old cramped starter-room extra tables by refunding their hearts
       var removedRefunds = { tbl_window: 14, tbl_corner: 20 };
@@ -1064,6 +1187,7 @@
     station_matcha: 'assets/station_matcha.webp',
     station_pastry: 'assets/station_pastry.webp',
     station_book: 'assets/station_book.webp',
+    bookshop_nook: 'assets/bookshop_nook.webp',
     station_counter: 'assets/station_counter.webp',
     table_bistro: 'assets/table_bistro.webp',
     table_bistro_duo: 'assets/table_bistro_duo.webp',
@@ -1625,19 +1749,19 @@
     _lastLayoutHall = hall;
 
     var stMap = hall ? {
-      coffee:  { gx: 1.65, gy: 0.72, standX: 1.65, standY: 1.58 },
-      matcha:  { gx: 3.80, gy: 0.72, standX: 3.80, standY: 1.58 },
-      pastry:  { gx: 0.80, gy: 2.15, standX: 1.62, standY: 2.25 },
-      book:    { gx: 7.30, gy: 2.55, standX: 6.45, standY: 2.75 },
+      coffee:  { gx: 1.05, gy: 0.68, standX: 1.05, standY: 1.56 },
+      matcha:  { gx: 2.58, gy: 0.68, standX: 2.58, standY: 1.56 },
+      pastry:  { gx: 0.80, gy: 2.25, standX: 1.62, standY: 2.32 },
+      book:    { gx: 4.65, gy: 0.72, standX: 4.65, standY: 1.72 },
       counter: { gx: 2.75, gy: 3.95, standX: 2.75, standY: 3.05 },
-      shiba:   { gx: 5.25, gy: 2.55, standX: 4.55, standY: 2.55 }
+      shiba:   { gx: 5.35, gy: 2.95, standX: 4.70, standY: 2.95 }
     } : {
-      coffee:  { gx: 1.65, gy: 0.62, standX: 1.65, standY: 1.48 },
-      matcha:  { gx: 3.30, gy: 0.62, standX: 3.30, standY: 1.48 },
-      pastry:  { gx: 0.68, gy: 1.65, standX: 1.48, standY: 1.80 },
-      book:    { gx: 5.72, gy: 2.30, standX: 4.98, standY: 2.48 },
+      coffee:  { gx: 0.98, gy: 0.62, standX: 0.98, standY: 1.48 },
+      matcha:  { gx: 2.24, gy: 0.62, standX: 2.24, standY: 1.48 },
+      pastry:  { gx: 0.68, gy: 1.70, standX: 1.48, standY: 1.84 },
+      book:    { gx: 3.75, gy: 0.64, standX: 3.75, standY: 1.55 },
       counter: { gx: 2.35, gy: 3.15, standX: 2.45, standY: 2.32 },
-      shiba:   { gx: 3.95, gy: 2.30, standX: 3.35, standY: 2.25 }
+      shiba:   { gx: 4.25, gy: 2.48, standX: 3.65, standY: 2.42 }
     };
     for (var si = 0; si < STATIONS.length; si++) {
       var cfg = stMap[STATIONS[si].id];
@@ -1671,7 +1795,7 @@
         { gx: 5.35, gy: 0.1, side: 'right' }
       ];
     } else {
-      OFFICE_DOOR.gx = 4.92; OFFICE_DOOR.gy = 0.0; OFFICE_DOOR.standX = 4.92; OFFICE_DOOR.standY = 0.48;
+      OFFICE_DOOR.gx = 5.18; OFFICE_DOOR.gy = 0.0; OFFICE_DOOR.standX = 5.18; OFFICE_DOOR.standY = 0.56;
       ENTRANCE.gx = 2.25; ENTRANCE.gy = 6.18;
       boyfriend.gx = 0.68; boyfriend.gy = 3.65;
       BASE_TABLES[0].gx = 3.30; BASE_TABLES[0].gy = 4.95;
@@ -1960,6 +2084,7 @@
     seated = [];
     leaving = [];
     tray = [];
+    pickedBookInfo = null;
     syncHelpers();
     for (var hi = 0; hi < helpers.length; hi++) {
       helpers[hi].tray = [];
@@ -1984,10 +2109,11 @@
     syncZoomDock();
     updateHud();
     var spName = ITEM_LABELS[dailySpecial] || dailySpecial;
+    var clubTxt = isBookClubDay() ? ' • Book Club!' : '';
     if (hqEarned > 0) {
-      showToast('Day ' + S.day + ' • Special: ' + spName + ' (+1♥) • HQ +' + hqEarned + '♥');
+      showToast('Day ' + S.day + clubTxt + ' • Special: ' + spName + ' • HQ +' + hqEarned + '♥');
     } else {
-      showToast('Day ' + S.day + ' open! Special: ' + spName + ' (+1 ♥)');
+      showToast('Day ' + S.day + clubTxt + ' • Special: ' + spName + ' (+1 ♥)');
     }
     sfxChime();
   }
@@ -2031,13 +2157,16 @@
     if (totalSpawnedToday >= dayQuota || getActiveGuestCount() >= totalChairs) return;
     totalSpawnedToday++;
     var pal = pickNextCustomerPal();
-    var want = ITEM_IDS[Math.floor(Math.random() * ITEM_IDS.length)];
-    // Occasional 2-item order from Day 2+
+    var club = isBookClubDay();
+    var want = (club && Math.random() < 0.52) ? 'book' : ITEM_IDS[Math.floor(Math.random() * ITEM_IDS.length)];
     var wants = [want];
-    if (S.day >= 2 && Math.random() < 0.35) {
-      var want2 = ITEM_IDS[Math.floor(Math.random() * ITEM_IDS.length)];
+    if (S.day >= 2 && Math.random() < (club ? 0.55 : 0.35)) {
+      var want2 = (club && want !== 'book') ? 'book' : ITEM_IDS[Math.floor(Math.random() * ITEM_IDS.length)];
       if (want2 !== want) wants.push(want2);
     }
+    var moodKeys = ['heart', 'rainy', 'adv'];
+    var bookMood = (wants.indexOf('book') >= 0) ? moodKeys[Math.floor(Math.random() * moodKeys.length)] : null;
+    var willBrowse = (wants.indexOf('book') >= 0) && Math.random() < 0.55;
     var sw = getSidewalkBounds();
     var fromLeft = Math.random() < 0.58;
     var laneY = sw.maxY - 0.86;
@@ -2056,6 +2185,9 @@
       pal: pal,
       wants: wants,
       ordered: wants.slice(),
+      bookMood: bookMood,
+      willBrowse: willBrowse,
+      browseTimer: 0,
       bob: Math.random() * 6.28
     });
     updateHud();
@@ -2211,12 +2343,21 @@
       return;
     }
 
-    if (id === 'pastry' || id === 'book') {
+    if (id === 'pastry') {
       if (tray.length < maxTray()) {
         tray.push(id);
         sfxPop();
         spawnSparkles(p.x, p.y, '#FFE2A8', 6);
         updateHud();
+      } else {
+        showToast('Tray is full!');
+      }
+      return;
+    }
+
+    if (id === 'book') {
+      if (tray.length < maxTray()) {
+        openBookPicker();
       } else {
         showToast('Tray is full!');
       }
@@ -2269,9 +2410,44 @@
         reward += 1;
         tags.push('Special');
       }
+      var hasBook = ordList.indexOf('book') >= 0;
+      var hasDrink = ordList.indexOf('coffee') >= 0 || ordList.indexOf('matcha') >= 0;
       if (wantCountBefore >= 2 && servedCount >= 2) {
-        reward += 1;
-        tags.push('Pair!');
+        if (hasBook && hasDrink) {
+          reward += 2;
+          tags.push('Bookworm Pair!');
+        } else {
+          reward += 1;
+          tags.push('Pair!');
+        }
+      }
+      if (hasBook) {
+        S.booksSold = (S.booksSold || 0) + 1;
+        if (isBookClubDay()) {
+          reward += 1;
+          tags.push('Book Club');
+          unlockNote('book_club');
+        }
+        var bChoice = isPlayer ? pickedBookInfo : null;
+        if (!bChoice) {
+          var staffPool = BOOK_CATALOG.filter(function(bk) { return !front.bookMood || bk.mood === front.bookMood; });
+          bChoice = staffPool[Math.floor(Math.random() * staffPool.length)] || BOOK_CATALOG[0];
+        }
+        if (bChoice) {
+          if (S.booksCollected.indexOf(bChoice.id) < 0) {
+            S.booksCollected.push(bChoice.id);
+            tags.push('New Book!');
+          }
+          if (front.bookMood && bChoice.mood === front.bookMood) {
+            reward += 2;
+            tags.push('Mood Match!');
+          }
+          if (bChoice.id === S.staffPickId) {
+            reward += 2;
+            tags.push('Staff Pick!');
+          }
+        }
+        if (isPlayer) pickedBookInfo = null;
       }
       serveStreak++;
       S.totalServed = (S.totalServed || 0) + 1;
@@ -2521,6 +2697,8 @@
         qt = getQueueTarget(q);
       } else if (c.stage === 'door') {
         qt = { gx: ENTRANCE.gx, gy: getRoomGridN() - 0.14 };
+      } else if (c.stage === 'browse') {
+        qt = { gx: STATIONS[3].standX + 0.15, gy: STATIONS[3].standY + 0.25 };
       } else {
         qt = getQueueTarget(q);
       }
@@ -2540,8 +2718,19 @@
         c.moving = false;
         if (c.stage === 'side') c.stage = 'front';
         else if (c.stage === 'front') c.stage = (q >= maxInQ) ? 'wait' : 'door';
-        else if (c.stage === 'door') c.stage = 'inside';
-        else c.facingRight = true;
+        else if (c.stage === 'door') {
+          if (c.willBrowse && q > 0) {
+            c.willBrowse = false;
+            c.stage = 'browse';
+            c.browseTimer = 2.1;
+          } else {
+            c.stage = 'inside';
+          }
+        } else if (c.stage === 'browse') {
+          c.facingRight = true;
+          c.browseTimer = (c.browseTimer || 0) - dt;
+          if (c.browseTimer <= 0) c.stage = 'inside';
+        } else c.facingRight = true;
       }
       c.alpha = Math.min(1, (c.alpha === undefined ? 1 : c.alpha) + dt * 2.0);
       c.bob += dt * 4;
@@ -4178,11 +4367,17 @@
       }
       bubbleZ = 86 * s;
     } else if (st.id === 'book') {
-      drawShadow(p.x, p.y + TILE_H * 0.10, TILE_W * 0.42, TILE_H * 0.32, 0.18);
-      if (!drawSpriteAt('station_book', p.x, p.y + TILE_H * 0.24, TILE_W * 0.90, { anchorY: 0.94 })) {
-        drawIsoBox(st.gx - 0.4, st.gy - 0.45, 0.85, 0.95, 48, '#C88D56', '#A76D3E', '#8E5931');
+      var rP = iso(st.gx + 0.05, st.gy + 0.65, 0);
+      drawSpriteAt('prop_rug_round', rP.x, rP.y, TILE_W * 1.48, { anchorY: 0.5, filter: 'hue-rotate(65deg) saturate(0.72)' });
+      var bkW = isGrandHall() ? TILE_W * 1.92 : TILE_W * 1.56;
+      drawShadow(p.x, p.y + TILE_H * 0.18, bkW * 0.42, TILE_H * 0.40, 0.20);
+      if (!drawSpriteAt('bookshop_nook', p.x, p.y + TILE_H * 0.34, bkW, { anchorY: 0.90 })) {
+        drawSpriteAt('station_book', p.x, p.y + TILE_H * 0.24, TILE_W * 0.90, { anchorY: 0.94 });
       }
-      bubbleZ = 92 * s;
+      if (S.lightsOn) {
+        drawGlow(p.x - bkW * 0.07, p.y - bkW * 0.72, 34 * s, 'rgba(255, 236, 168, 0.95)', 0.32 + nightAlpha * 0.58);
+      }
+      bubbleZ = isGrandHall() ? 104 * s : 96 * s;
     } else if (st.id === 'counter') {
       drawShadow(p.x, p.y + TILE_H * 0.14, TILE_W * 0.88, TILE_H * 0.54, 0.22);
       // Flip horizontally so the long front faces bottom-left directly toward the doorway & customer queue!
@@ -4357,6 +4552,14 @@
       ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.5, 2 * s);
       ctx.beginPath(); ctx.arc(bp2.x, bp2.y + bob2, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       drawItemIcon(st.id, bp2.x, bp2.y + bob2, 11.5 * s);
+      if (st.id === 'book' && frontReady && queue[0].bookMood && BOOK_MOODS[queue[0].bookMood]) {
+        var bm = BOOK_MOODS[queue[0].bookMood];
+        var mx = bp2.x - br * 0.70, my = bp2.y + bob2 - br * 0.70;
+        ctx.fillStyle = bm.col; ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.1, 1.3 * s);
+        ctx.beginPath(); ctx.arc(mx, my, 6.8 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFFDF8'; ctx.font = '900 ' + Math.round(7.8 * s) + 'px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(bm.icon, mx, my + 2.7 * s);
+      }
       if (st.brewing) {
         ctx.strokeStyle = '#7E9A68'; ctx.lineWidth = Math.max(2.5, 3.6 * s);
         ctx.beginPath();
@@ -5104,7 +5307,8 @@
   function isAnyModalOpen() {
     return document.getElementById('browserModal').classList.contains('show') ||
            document.getElementById('scrapModal').classList.contains('show') ||
-           document.getElementById('hqModal').classList.contains('show');
+           document.getElementById('hqModal').classList.contains('show') ||
+           document.getElementById('bookPickerModal').classList.contains('show');
   }
   var modalRenderSkip = 0;
   function loop(now) {
@@ -5664,11 +5868,128 @@
     }
   }
 
-  function openScrapbook() {
-    S.unreadNotes = false;
-    saveState(); updateHud();
+  function openBookPicker() {
+    var modal = document.getElementById('bookPickerModal');
+    var cards = document.getElementById('bpCards');
+    var wantMood = (queue.length > 0 && queue[0].wants.indexOf('book') >= 0) ? queue[0].bookMood : null;
+    var sub = document.getElementById('bpSub');
+    if (wantMood && BOOK_MOODS[wantMood]) {
+      sub.textContent = 'Guest craves: ' + BOOK_MOODS[wantMood].icon + ' ' + BOOK_MOODS[wantMood].label + ' (+2 ♥ match!)';
+    } else {
+      sub.textContent = 'Pick any cozy book! Staff Pick gives +2 ♥';
+    }
+    cards.innerHTML = '';
+    var moods = ['heart', 'rainy', 'adv'];
+    for (var mi = 0; mi < moods.length; mi++) {
+      (function(mKey) {
+        var pool = BOOK_CATALOG.filter(function(b) { return b.mood === mKey; });
+        var sp = getBookById(S.staffPickId);
+        var chosen = (sp.mood === mKey) ? sp : pool[Math.floor(Math.random() * pool.length)];
+        var mInfo = BOOK_MOODS[mKey];
+        var isMatch = (wantMood === mKey);
+        var isStaff = (chosen.id === S.staffPickId);
+        var c = document.createElement('button');
+        c.className = 'bp-card' + (isMatch ? ' match' : '');
+        c.innerHTML =
+          '<div class="bp-cover" style="background:' + chosen.col + ';">' + mInfo.icon + '</div>' +
+          '<div class="bp-title">' + chosen.title + '</div>' +
+          '<div class="bp-badge">' + (isMatch ? '★ Match' : (isStaff ? '★ Pick' : mInfo.label)) + '</div>';
+        c.onclick = function() {
+          modal.classList.remove('show');
+          if (tray.length < maxTray()) {
+            pickedBookInfo = chosen;
+            tray.push('book');
+            sfxPop();
+            var bp = iso(STATIONS[3].gx, STATIONS[3].gy, 34);
+            spawnSparkles(bp.x, bp.y, chosen.col, 8);
+            showToast('Picked "' + chosen.short + '"' + (isMatch ? ' (Mood Match!)' : ''));
+            updateHud();
+          }
+        };
+        cards.appendChild(c);
+      })(moods[mi]);
+    }
+    modal.classList.add('show');
+  }
+  document.getElementById('closeBookPicker').onclick = function() {
+    document.getElementById('bookPickerModal').classList.remove('show');
+  };
+
+  var currentScrapTab = 'notes';
+  var selectedBookId = null;
+  function renderScrapbook() {
     var list = document.getElementById('scrapList');
     list.innerHTML = '';
+    document.getElementById('scrapTabNotes').classList.toggle('active', currentScrapTab === 'notes');
+    document.getElementById('scrapTabBooks').classList.toggle('active', currentScrapTab === 'books');
+
+    if (currentScrapTab === 'books') {
+      var sp = getBookById(S.staffPickId);
+      var hdr = document.createElement('div');
+      hdr.className = 'scrap-summary';
+      hdr.innerHTML = '<span>Collected: ' + S.booksCollected.length + '/' + BOOK_CATALOG.length + '</span>' +
+        '<span>Sold: ' + (S.booksSold || 0) + '</span>' +
+        '<span>' + (isBookClubDay() ? 'Book Club!' : 'Cozy Read') + '</span>';
+      list.appendChild(hdr);
+
+      var spCard = document.createElement('div');
+      spCard.className = 'scrap-card';
+      spCard.style.background = '#FFF4D8';
+      spCard.innerHTML =
+        '<div class="scrap-date">★ Active Staff Pick (+2 ♥ bonus)</div>' +
+        '<div class="scrap-title">' + sp.title + '</div>' +
+        '<div class="scrap-note">' + sp.blurb + '</div>';
+      list.appendChild(spCard);
+
+      var shelf = document.createElement('div');
+      shelf.className = 'book-shelf';
+      var rowA = document.createElement('div'); rowA.className = 'book-shelf-row';
+      var rowB = document.createElement('div'); rowB.className = 'book-shelf-row';
+      for (var bi = 0; bi < BOOK_CATALOG.length; bi++) {
+        (function(bk, targetRow) {
+          var got = S.booksCollected.indexOf(bk.id) >= 0;
+          var spEl = document.createElement('button');
+          spEl.className = 'book-spine' + (got ? '' : ' locked') + (bk.id === S.staffPickId ? ' picked' : '');
+          spEl.style.background = bk.col;
+          spEl.textContent = got ? bk.short : '???';
+          spEl.onclick = function() {
+            selectedBookId = bk.id;
+            sfxPop();
+            renderScrapbook();
+          };
+          targetRow.appendChild(spEl);
+        })(BOOK_CATALOG[bi], bi < 6 ? rowA : rowB);
+      }
+      shelf.appendChild(rowA);
+      shelf.appendChild(rowB);
+      list.appendChild(shelf);
+
+      var sel = getBookById(selectedBookId || S.staffPickId);
+      var selGot = S.booksCollected.indexOf(sel.id) >= 0;
+      var det = document.createElement('div');
+      det.className = 'scrap-card';
+      var mInf = BOOK_MOODS[sel.mood];
+      det.innerHTML =
+        '<div class="scrap-date">' + mInf.icon + ' ' + mInf.label + (selGot ? ' • In Collection' : ' • Undiscovered') + '</div>' +
+        '<div class="scrap-title">' + (selGot ? sel.title : 'Locked Spine') + '</div>' +
+        '<div class="scrap-note">' + (selGot ? sel.blurb : 'Pick and serve this mood at the Bookshop Nook to add it to your shelf!') + '</div>';
+      if (selGot && sel.id !== S.staffPickId) {
+        var setBtn = document.createElement('button');
+        setBtn.className = 'buy-btn';
+        setBtn.style.marginTop = '8px';
+        setBtn.textContent = 'Set as Staff Pick ★';
+        setBtn.onclick = function() {
+          S.staffPickId = sel.id;
+          saveState(); sfxChime();
+          showToast('Staff Pick: "' + sel.short + '" (+2 ♥!)');
+          renderScrapbook();
+        };
+        det.appendChild(setBtn);
+      }
+      list.appendChild(det);
+      return;
+    }
+
     var sum = document.createElement('div');
     sum.className = 'scrap-summary';
     sum.innerHTML = '<span>Memories: ' + S.unlockedNotes.length + '/' + SCRAPBOOK_NOTES.length + '</span>' +
@@ -5704,6 +6025,14 @@
         '<div class="scrap-note">' + (isOpen ? n.note : 'Keep running your cozy café to unlock this memory.') + '</div>';
       list.appendChild(card);
     }
+  }
+  document.getElementById('scrapTabNotes').onclick = function() { currentScrapTab = 'notes'; renderScrapbook(); };
+  document.getElementById('scrapTabBooks').onclick = function() { currentScrapTab = 'books'; renderScrapbook(); };
+
+  function openScrapbook() {
+    S.unreadNotes = false;
+    saveState(); updateHud();
+    renderScrapbook();
     document.getElementById('scrapModal').classList.add('show');
   }
 
@@ -5898,6 +6227,7 @@
     document.getElementById('browserModal').classList.remove('show');
     document.getElementById('scrapModal').classList.remove('show');
     document.getElementById('hqModal').classList.remove('show');
+    document.getElementById('bookPickerModal').classList.remove('show');
   }
 
   // Wire UI Events
