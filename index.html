@@ -495,6 +495,22 @@
     background: #FFD68A; font-size: 11px; font-weight: 800; color: var(--line);
     cursor: pointer; white-space: nowrap;
   }
+  .hud-mini-btn img { width: 20px; height: 20px; object-fit: contain; display: block; pointer-events: none; }
+  .scrap-footer {
+    border-top: 2px solid rgba(89, 52, 54, 0.14);
+    background: #F6ECD6;
+    padding: 8px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11px; font-weight: 700; color: var(--plum-soft);
+  }
+  .new-game-btn {
+    padding: 5px 11px; border-radius: 999px;
+    border: 1.8px solid #B56B67; background: #FFFDF8;
+    color: #9E4F4C; font-size: 11px; font-weight: 800;
+    cursor: pointer; transition: transform 0.1s;
+  }
+  .new-game-btn:active { transform: translateY(1px); background: #FCE6E3; }
+  .btn-cozy.rose { background: #E99B95; color: var(--line); }
   @media (max-width: 420px) {
     .icon-btn { width: 30px; height: 30px; }
     .icon-btn svg { width: 15px; height: 15px; }
@@ -521,7 +537,7 @@
   </div>
 
   <div class="hud-group hud-tray">
-    <button class="hud-mini-btn" id="btnWeather" title="Weather: Golden Sun / Gentle Rain / Blossom Breeze">☀</button>
+    <button class="hud-mini-btn" id="btnWeather" data-w="sunny" title="Golden Sun: +25% walk &amp; +20% brew speed"><img src="assets/icon_weather_sun.webp" alt="sunny"></button>
     <div class="tray-pill" id="trayPill"></div>
     <button class="hud-mini-btn" id="btnAmbience" title="Toggle Cozy Lo-Fi &amp; Rain Ambience">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -542,9 +558,6 @@
     <button class="icon-btn" id="btnScrapbook" title="Scrapbook">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
       <span class="notif-dot" id="scrapDot"></span>
-    </button>
-    <button class="icon-btn" id="btnLights" title="Fairy Lights">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"/></svg>
     </button>
     <button class="icon-btn" id="btnAudio" title="Sound">
       <svg id="audioIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
@@ -633,6 +646,10 @@
       <button class="tab-btn" id="scrapTabBooks" style="flex:1;">Bookshelf</button>
     </div>
     <div class="shop-list" id="scrapList" style="padding-top:12px;"></div>
+    <div class="scrap-footer">
+      <span>Progress saves automatically</span>
+      <button class="new-game-btn" id="btnNewGame" type="button">New Game</button>
+    </div>
   </div>
 </div>
 
@@ -686,6 +703,30 @@
     <div class="hq-map-wrap" id="hqMap"></div>
     <div class="hq-event" id="hqEvent" style="display:none;"></div>
     <div class="shop-list" id="hqList" style="padding-top:4px;"></div>
+  </div>
+</div>
+
+<!-- Cozy New Game Confirmation Modal -->
+<div class="modal-bg" id="newGameModal">
+  <div class="browser-win" style="max-width:320px;">
+    <div class="browser-chrome">
+      <div class="win-dots">
+        <span class="win-dot" style="background:#E47F7B;"></span>
+        <span class="win-dot" style="background:#F2C46D;"></span>
+      </div>
+      <div class="url-bar">Girlfriend's Café — New Game</div>
+      <button class="close-x" id="closeNewGame">&times;</button>
+    </div>
+    <div style="padding:16px 16px 15px;text-align:center;">
+      <div style="font-size:16px;font-weight:900;color:var(--line);margin-bottom:6px;">Start a Fresh Café?</div>
+      <div style="font-size:12px;font-weight:600;color:var(--plum-soft);line-height:1.45;margin-bottom:14px;">
+        This resets Day, Hearts, tables, expansions, Sister Cafés, Polaroids, and your Bookshelf back to Day 1.
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button class="btn-cozy" id="btnCancelNewGame" style="flex:1;padding:9px 10px;font-size:12.5px;">Keep Playing</button>
+        <button class="btn-cozy rose" id="btnConfirmNewGame" style="flex:1;padding:9px 10px;font-size:12.5px;">Start Fresh</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -971,6 +1012,7 @@
         }
       }
       merged.ownedTables = keepTables;
+      merged.lightsOn = true;
       return merged;
     } catch (e) {
       return JSON.parse(JSON.stringify(defaultState));
@@ -1264,8 +1306,24 @@
     branch_seaside: 'assets/branch_seaside.webp',
     polaroid_welcome: 'assets/polaroid_welcome.webp',
     polaroid_rain: 'assets/polaroid_rain.webp',
-    polaroid_shiba: 'assets/polaroid_shiba.webp',
     polaroid_club: 'assets/polaroid_club.webp',
+    // Remaining 4x4 sheet + custom real-Rocky scarf composites
+    rocky_scarf_0: 'assets/rocky_scarf_0.webp',
+    rocky_scarf_1: 'assets/rocky_scarf_1.webp',
+    rocky_scarf_2: 'assets/rocky_scarf_2.webp',
+    prop_counter_plaque: 'assets/prop_counter_plaque.webp',
+    polaroid_first_day: 'assets/polaroid_first_day.webp',
+    polaroid_franchise: 'assets/polaroid_franchise.webp',
+    polaroid_day_three: 'assets/polaroid_day_three.webp',
+    polaroid_streak: 'assets/polaroid_streak.webp',
+    polaroid_office: 'assets/polaroid_office.webp',
+    polaroid_table: 'assets/polaroid_table.webp',
+    polaroid_conservatory: 'assets/polaroid_conservatory.webp',
+    polaroid_grand_hall: 'assets/polaroid_grand_hall.webp',
+    hq_map_art: 'assets/hq_map_art.webp',
+    icon_weather_sun: 'assets/icon_weather_sun.webp',
+    icon_weather_blossom: 'assets/icon_weather_blossom.webp',
+    icon_weather_rain: 'assets/icon_weather_rain.webp',
     cover_b1: 'assets/cover_b1.webp', cover_b2: 'assets/cover_b2.webp', cover_b3: 'assets/cover_b3.webp',
     cover_b4: 'assets/cover_b4.webp', cover_b5: 'assets/cover_b5.webp', cover_b6: 'assets/cover_b6.webp',
     cover_b7: 'assets/cover_b7.webp', cover_b8: 'assets/cover_b8.webp', cover_b9: 'assets/cover_b9.webp',
@@ -2487,6 +2545,10 @@
         }
         tags.push('Streak ×' + serveStreak);
       }
+      if (currentWeather === 'blossom') {
+        reward += 1;
+        tags.push('Blossom');
+      }
       if (currentWeather === 'rain') unlockNote('rainy_shift');
       S.hearts += reward;
       servedToday++;
@@ -2568,7 +2630,7 @@
     updateCameraMetrics();
 
     // Update brewing stations
-    var speedMul = S.ownedUpgrades.indexOf('fast_brew') >= 0 ? 1.45 : 1.0;
+    var speedMul = (S.ownedUpgrades.indexOf('fast_brew') >= 0 ? 1.45 : 1.0) * (currentWeather === 'sunny' ? 1.20 : 1.0);
     for (var i = 0; i < STATIONS.length; i++) {
       var st = STATIONS[i];
       if (st.brewing) {
@@ -2640,7 +2702,7 @@
       var dy = barista.ty - barista.gy;
       var dist = Math.hypot(dx, dy);
       if (dist > 0.06) {
-        var walkMul = S.ownedUpgrades.indexOf('fast_walk') >= 0 ? 1.32 : 1.0;
+        var walkMul = (S.ownedUpgrades.indexOf('fast_walk') >= 0 ? 1.32 : 1.0) * (currentWeather === 'sunny' ? 1.25 : 1.0);
         var spd = ((barista.officePhase === 'toOffice' || barista.officePhase === 'toCafe') ? 3.8 : (barista.speedBoost > 0 ? 4.4 : 2.85)) * walkMul;
         var step = Math.min(dist, spd * dt);
         barista.gx += (dx / dist) * step;
@@ -4437,17 +4499,18 @@
       var plL = p.x - 0.04 * TILE_W, plR = p.x + 0.36 * TILE_W;
       var plTopL = p.y - 0.36 * TILE_H, plTopR = p.y + 0.02 * TILE_H;
       var plH = 0.62 * TILE_H;
-      ctx.fillStyle = '#4E6652';
-      ctx.beginPath();
-      ctx.moveTo(plL, plTopL); ctx.lineTo(plR, plTopR);
-      ctx.lineTo(plR, plTopR + plH); ctx.lineTo(plL, plTopL + plH);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Chalk doodle lines (menu bars) on plaque
-      ctx.strokeStyle = 'rgba(255, 248, 228, 0.85)'; ctx.lineWidth = Math.max(1.0, 1.3 * s);
-      ctx.beginPath();
-      ctx.moveTo(plL + 5 * s, plTopL + 6 * s); ctx.lineTo(plR - 6 * s, plTopR + 6 * s);
-      ctx.moveTo(plL + 5 * s, plTopL + 11 * s); ctx.lineTo(plR - 10 * s, plTopR + 11 * s);
-      ctx.stroke();
+      if (!drawSpriteAt('prop_counter_plaque', p.x + 0.16 * TILE_W, p.y + 0.56 * TILE_H, TILE_W * 0.44, { flipX: true, anchorY: 0.85 })) {
+        ctx.fillStyle = '#4E6652';
+        ctx.beginPath();
+        ctx.moveTo(plL, plTopL); ctx.lineTo(plR, plTopR);
+        ctx.lineTo(plR, plTopR + plH); ctx.lineTo(plL, plTopL + plH);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 248, 228, 0.85)'; ctx.lineWidth = Math.max(1.0, 1.3 * s);
+        ctx.beginPath();
+        ctx.moveTo(plL + 5 * s, plTopL + 6 * s); ctx.lineTo(plR - 6 * s, plTopR + 6 * s);
+        ctx.moveTo(plL + 5 * s, plTopL + 11 * s); ctx.lineTo(plR - 10 * s, plTopR + 11 * s);
+        ctx.stroke();
+      }
 
       ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.2, 1.6 * s);
 
@@ -4500,32 +4563,19 @@
       var bScaleY = (shiba.happy > 0 ? 1.04 : 1.0) + breathe * 0.028;
       var hopOff = shiba.happy > 0 ? Math.abs(Math.sin(clockT * 10)) * 5 * s : 0;
 
-      if (!drawSpriteAt('rocky_sleepy', p.x, p.y + TILE_H * 0.16 - hopOff, TILE_W * 1.14, {
+      var rockyKey = S.shibaScarf ? ('rocky_scarf_' + (S.shibaScarfVariant || 0)) : 'rocky_sleepy';
+      var drewScarfSprite = S.shibaScarf && drawSpriteAt(rockyKey, p.x, p.y + TILE_H * 0.16 - hopOff, TILE_W * 1.14, {
+        anchorY: 0.86,
+        scaleX: bScaleX,
+        scaleY: bScaleY
+      });
+      if (!drewScarfSprite && !drawSpriteAt('rocky_sleepy', p.x, p.y + TILE_H * 0.16 - hopOff, TILE_W * 1.14, {
         anchorY: 0.86,
         scaleX: bScaleX,
         scaleY: bScaleY
       })) {
         ctx.fillStyle = '#89A472'; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.ellipse(p.x, p.y, 22, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      }
-
-      // Cozy knitted scarf overlay if purchased
-      if (S.shibaScarf) {
-        var scarfCol = DECOR_CATALOG[5].variants[S.shibaScarfVariant || 0];
-        ctx.save();
-        ctx.globalAlpha = 0.92;
-        ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.1, 1.4 * s);
-        ctx.fillStyle = scarfCol;
-        ctx.beginPath();
-        ctx.ellipse(p.x - 6 * s, p.y - 18 * s - hopOff, 10.5 * s, 4.2 * s, -0.25, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(p.x - 13 * s, p.y - 16 * s - hopOff);
-        ctx.lineTo(p.x - 17 * s, p.y - 8 * s - hopOff);
-        ctx.lineTo(p.x - 12 * s, p.y - 7 * s - hopOff);
-        ctx.lineTo(p.x - 9 * s, p.y - 15 * s - hopOff);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.restore();
       }
 
       // Sleepy floating 'z's or happy golden hearts
@@ -5353,7 +5403,8 @@
     return document.getElementById('browserModal').classList.contains('show') ||
            document.getElementById('scrapModal').classList.contains('show') ||
            document.getElementById('hqModal').classList.contains('show') ||
-           document.getElementById('bookPickerModal').classList.contains('show');
+           document.getElementById('bookPickerModal').classList.contains('show') ||
+           document.getElementById('newGameModal').classList.contains('show');
   }
   var modalRenderSkip = 0;
   function loop(now) {
@@ -5717,9 +5768,17 @@
     if (btnOff) btnOff.style.display = hasExp('exp_office') ? 'inline-flex' : 'none';
     var hqDot = document.getElementById('hqDot');
     if (hqDot) hqDot.className = 'notif-dot' + ((S.hq && S.hq.vault > 0) ? ' show' : '');
-    document.getElementById('btnLights').className = 'icon-btn' + (S.lightsOn ? ' active' : '');
     var btnW = document.getElementById('btnWeather');
-    if (btnW) btnW.textContent = currentWeather === 'rain' ? '🌧' : (currentWeather === 'blossom' ? '🌸' : '☀');
+    if (btnW && btnW.getAttribute('data-w') !== currentWeather) {
+      btnW.setAttribute('data-w', currentWeather);
+      var wSpr = currentWeather === 'rain' ? 'icon_weather_rain' : (currentWeather === 'blossom' ? 'icon_weather_blossom' : 'icon_weather_sun');
+      btnW.innerHTML = '<img src="assets/' + wSpr + '.webp" alt="' + currentWeather + '">';
+      btnW.title = currentWeather === 'rain'
+        ? 'Gentle Rain: +1 ♥ seated tips & Book Club Day'
+        : (currentWeather === 'blossom'
+          ? 'Blossom Breeze: +1 ♥ bonus per served order'
+          : 'Golden Sun: +25% walk & +20% brew speed');
+    }
     var btnA = document.getElementById('btnAmbience');
     if (btnA) btnA.className = 'hud-mini-btn' + (S.ambienceOn && S.soundOn ? ' active' : '');
     var btnEnd = document.getElementById('btnEndDay');
@@ -6070,10 +6129,10 @@
     }
     list.appendChild(stRow);
     var noteThumbMap = {
-      welcome: 'polaroid_welcome', first_day: 'polaroid_welcome', new_table: 'table_bistro_duo',
-      parcel_opened: 'prop_parcel', day_three: 'polaroid_shiba', office_open: 'prop_office_door',
-      first_franchise: 'branch_park', rainy_shift: 'polaroid_rain', conservatory_open: 'icon_exp_conservatory',
-      grand_hall_open: 'cafe_hall_day', book_club: 'polaroid_club', streak_five: 'icon_staff_speed',
+      welcome: 'polaroid_welcome', first_day: 'polaroid_first_day', new_table: 'polaroid_table',
+      parcel_opened: 'prop_parcel', day_three: 'polaroid_day_three', office_open: 'polaroid_office',
+      first_franchise: 'polaroid_franchise', rainy_shift: 'polaroid_rain', conservatory_open: 'polaroid_conservatory',
+      grand_hall_open: 'polaroid_grand_hall', book_club: 'polaroid_club', streak_five: 'polaroid_streak',
       stamp_park: 'branch_park', stamp_station: 'branch_station', stamp_book: 'branch_book', stamp_seaside: 'branch_seaside'
     };
     for (var i = 0; i < SCRAPBOOK_NOTES.length; i++) {
@@ -6083,8 +6142,8 @@
       card.className = 'scrap-card' + (isOpen ? '' : ' locked');
       card.style.display = 'flex'; card.style.gap = '10px'; card.style.alignItems = 'center';
       var tKey = noteThumbMap[n.id] || 'polaroid_welcome';
-      var thumbHtml = '<div style="width:46px;height:46px;border-radius:10px;border:2px solid var(--line);background:' + (isOpen ? '#FFFDF8' : '#E7D8C3') + ';display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">' +
-        (isOpen ? '<img src="assets/' + tKey + '.webp" alt="" style="width:40px;height:40px;object-fit:contain;border-radius:6px;">' : '<span style="font-size:16px;color:#9A7A63;font-weight:900;">?</span>') + '</div>';
+      var thumbHtml = '<div style="width:46px;height:46px;border-radius:10px;border:2px solid var(--line);background:' + (isOpen ? '#FBF2E4' : '#E7D8C3') + ';display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">' +
+        (isOpen ? '<img src="assets/' + tKey + '.webp" alt="" style="width:42px;height:42px;object-fit:contain;border-radius:4px;">' : '<span style="font-size:16px;color:#9A7A63;font-weight:900;">?</span>') + '</div>';
       card.innerHTML = thumbHtml +
         '<div style="flex:1;"><div class="scrap-date">' + (isOpen ? 'Unlocked Memory' : n.unlockText) + '</div>' +
         '<div class="scrap-title">' + (isOpen ? n.title : 'Locked Polaroid') + '</div>' +
@@ -6116,33 +6175,35 @@
   var BRANCH_SPR_MAP = { loc_park: 'branch_park', loc_station: 'branch_station', loc_book: 'branch_book', loc_seaside: 'branch_seaside' };
   function renderHqMapSvg() {
     var openIds = getOpenBranchIds();
-    // Cozy pastel watercolor town backdrop (parchment, sage park, pond, tram rail curve, harbor sea)
+    var mapH = 104;
+    var yOff = 12;
     var bg =
-      '<rect x="0" y="0" width="340" height="84" rx="10" fill="#FBF0D9"/>' +
-      '<ellipse cx="86" cy="52" rx="48" ry="26" fill="#DCE8C8" opacity="0.88"/>' +
-      '<ellipse cx="96" cy="60" rx="16" ry="7" fill="#C4E0EB" opacity="0.9"/>' +
-      '<path d="M292 0 Q276 42 296 84 L340 84 L340 0 Z" fill="#C9E2EC" opacity="0.92"/>' +
-      '<path d="M308 16 q8 -4 16 0 M302 44 q10 -4 20 0 M312 68 q8 -4 16 0" fill="none" stroke="#9AC0D1" stroke-width="1.5" stroke-linecap="round"/>' +
-      '<path d="M128 0 Q168 38 228 18" fill="none" stroke="#CBB59F" stroke-width="2" stroke-dasharray="3 3"/>' +
-      '<path d="M0 44 Q145 36 286 38" fill="none" stroke="#EAD6B8" stroke-width="12" stroke-linecap="round"/>';
+      '<defs><clipPath id="hqMapClip"><rect x="0" y="0" width="340" height="' + mapH + '" rx="9"/></clipPath></defs>' +
+      '<rect x="0" y="0" width="340" height="' + mapH + '" rx="9" fill="#FBF0D9"/>' +
+      '<image href="assets/hq_map_art.webp" x="0" y="0" width="340" height="' + mapH + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#hqMapClip)" opacity="0.96"/>' +
+      '<rect x="0" y="0" width="340" height="' + mapH + '" rx="9" fill="rgba(255,248,236,0.16)"/>';
     var lines = '';
-    var nodes = '<g><image href="assets/cafe_hall_day.webp" x="12" y="20" width="32" height="32"/>' +
-      '<text x="28" y="61" font-size="8.2" font-weight="800" fill="#593436" text-anchor="middle">Flagship</text></g>';
+    var nodes = '<g><circle cx="28" cy="' + (36 + yOff) + '" r="17" fill="#FFFDF8" stroke="#593436" stroke-width="1.8"/>' +
+      '<image href="assets/cafe_hall_day.webp" x="14" y="' + (22 + yOff) + '" width="28" height="28"/>' +
+      '<rect x="7" y="' + (52 + yOff) + '" width="42" height="12" rx="6" fill="rgba(255,253,248,0.92)" stroke="#593436" stroke-width="1"/>' +
+      '<text x="28" y="' + (61 + yOff) + '" font-size="7.8" font-weight="800" fill="#593436" text-anchor="middle">Flagship</text></g>';
     for (var i = 0; i < FRANCHISE_LOCATIONS.length; i++) {
       var loc = FRANCHISE_LOCATIONS[i];
       var isOpen = openIds.indexOf(loc.id) >= 0;
       var prevX = i === 0 ? 32 : FRANCHISE_LOCATIONS[i - 1].mx;
-      var prevY = i === 0 ? 38 : FRANCHISE_LOCATIONS[i - 1].my + 4;
-      lines += '<line x1="' + prevX + '" y1="' + prevY + '" x2="' + loc.mx + '" y2="' + (loc.my + 4) +
-        '" stroke="' + (isOpen ? '#7E9A68' : '#BEA48E') + '" stroke-width="2.2" stroke-dasharray="' + (isOpen ? 'none' : '4 3') + '"/>';
+      var prevY = i === 0 ? (38 + yOff) : (FRANCHISE_LOCATIONS[i - 1].my + 4 + yOff);
+      var cy = loc.my + 4 + yOff;
+      lines += '<line x1="' + prevX + '" y1="' + prevY + '" x2="' + loc.mx + '" y2="' + cy +
+        '" stroke="' + (isOpen ? '#5E7C4C' : '#8E6D5A') + '" stroke-width="2.4" stroke-dasharray="' + (isOpen ? 'none' : '4 3') + '" stroke-linecap="round"/>';
       var shortName = loc.name.split(' ')[0];
       var bSpr = BRANCH_SPR_MAP[loc.id] || 'branch_park';
-      nodes += '<g><circle cx="' + loc.mx + '" cy="' + (loc.my + 4) + '" r="15" fill="' + (isOpen ? '#FFFDF8' : '#F3E7D4') + '" stroke="#593436" stroke-width="1.8" ' + (isOpen ? '' : 'stroke-dasharray="3 2"') + '/>' +
-        '<image href="assets/' + bSpr + '.webp" x="' + (loc.mx - 12) + '" y="' + (loc.my - 8) + '" width="24" height="24" opacity="' + (isOpen ? '1' : '0.45') + '"/>' +
-        '<text x="' + loc.mx + '" y="' + (loc.my + (loc.my < 32 ? 29 : -15)) +
-        '" font-size="8" font-weight="800" fill="#593436" text-anchor="middle">' + shortName + '</text></g>';
+      var lblY = (loc.my < 32) ? (cy + 25) : (cy - 19);
+      nodes += '<g><circle cx="' + loc.mx + '" cy="' + cy + '" r="15" fill="' + (isOpen ? '#FFFDF8' : 'rgba(248,238,220,0.92)') + '" stroke="#593436" stroke-width="1.8" ' + (isOpen ? '' : 'stroke-dasharray="3 2"') + '/>' +
+        '<image href="assets/' + bSpr + '.webp" x="' + (loc.mx - 12) + '" y="' + (cy - 12) + '" width="24" height="24" opacity="' + (isOpen ? '1' : '0.52') + '"/>' +
+        '<rect x="' + (loc.mx - 24) + '" y="' + (lblY - 8.5) + '" width="48" height="11.5" rx="5.5" fill="rgba(255,253,248,0.92)" stroke="#593436" stroke-width="0.9"/>' +
+        '<text x="' + loc.mx + '" y="' + lblY + '" font-size="7.8" font-weight="800" fill="#593436" text-anchor="middle">' + shortName + '</text></g>';
     }
-    return '<svg viewBox="0 0 340 84" width="100%" height="78" style="display:block;border-radius:10px;border:1.5px solid rgba(89,52,54,0.2);">' + bg + lines + nodes + '</svg>';
+    return '<svg viewBox="0 0 340 ' + mapH + '" width="100%" height="98" style="display:block;border-radius:10px;border:1.5px solid rgba(89,52,54,0.22);">' + bg + lines + nodes + '</svg>';
   }
 
   function renderHq() {
@@ -6304,6 +6365,49 @@
     document.getElementById('scrapModal').classList.remove('show');
     document.getElementById('hqModal').classList.remove('show');
     document.getElementById('bookPickerModal').classList.remove('show');
+    document.getElementById('newGameModal').classList.remove('show');
+  }
+
+  function resetNewGame() {
+    try { window.localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    S = JSON.parse(JSON.stringify(defaultState));
+    S.lightsOn = true;
+    endedEarly = false;
+    activeRoom = 'cafe';
+    pendingScene = null;
+    sceneFade = 0;
+    sceneFadeDir = 0;
+    queue = [];
+    seated = [];
+    leaving = [];
+    tray = [];
+    pickedBookInfo = null;
+    particles = [];
+    barista.actionQueue = [];
+    barista.pendingAction = null;
+    barista.queuedAfterOffice = null;
+    barista.speedBoost = 0;
+    barista.hop = 0;
+    barista.inOffice = false;
+    barista.officePhase = null;
+    barista.openHqTimer = 0;
+    officeDoorOpen = 0;
+    userZoom = 1.0;
+    targetUserZoom = 1.0;
+    camPanX = 0;
+    camPanY = 0;
+    targetPanX = 0;
+    targetPanY = 0;
+    currentScrapTab = 'notes';
+    syncAmbience();
+    syncHelpers();
+    syncCafeLayout(true);
+    updateCameraMetrics(true);
+    bgCacheKey = '';
+    startNewDay();
+    saveState();
+    updateHud();
+    showToast('Welcome back to Day 1! ♥');
   }
 
   // Wire UI Events
@@ -6330,16 +6434,25 @@
     showToast('Collected +' + amt + ' ♥ from sister cafés!');
   };
   document.getElementById('btnScrapbook').onclick = openScrapbook;
-  document.getElementById('btnLights').onclick = function() {
-    S.lightsOn = !S.lightsOn; saveState(); sfxPop(); updateHud();
+  document.getElementById('btnNewGame').onclick = function() {
+    closeModals();
+    document.getElementById('newGameModal').classList.add('show');
+    sfxPop();
   };
+  document.getElementById('closeNewGame').onclick = closeModals;
+  document.getElementById('btnCancelNewGame').onclick = closeModals;
+  document.getElementById('btnConfirmNewGame').onclick = resetNewGame;
   document.getElementById('btnWeather').onclick = function() {
     var order = ['sunny', 'blossom', 'rain'];
     var next = order[(order.indexOf(currentWeather) + 1) % order.length];
     currentWeather = next;
     S.weatherPref = next;
     saveState(); updateHud(); syncAmbience(); sfxPop();
-    var wMsg = next === 'rain' ? 'Gentle Rain (+1 ♥ tips!)' : (next === 'blossom' ? 'Blossom Breeze 🌸' : 'Sunny Golden Hour ☀');
+    var wMsg = next === 'rain'
+      ? 'Gentle Rain: +1 ♥ tips & Book Club!'
+      : (next === 'blossom'
+        ? 'Blossom Breeze: +1 ♥ per order!'
+        : 'Golden Sun: +25% walk & +20% brew!');
     showToast(wMsg);
   };
   document.getElementById('btnEndDay').onclick = function() {
