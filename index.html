@@ -181,7 +181,7 @@
     box-shadow: var(--shadow);
     opacity: 0; pointer-events: none;
     transition: opacity 0.25s ease, transform 0.25s ease;
-    z-index: 25; white-space: nowrap;
+    z-index: 45; white-space: nowrap;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   /* Subtle mobile camera zoom/reset pill (keeps bottom-right corner uncluttered!) */
@@ -472,6 +472,38 @@
   }
   .hq-badge.match { background: #DAEBC6; }
   .hq-badge.promo { background: #FFE2A8; }
+  .hq-badge.weather { background: #DCECF2; }
+  .hq-badge.mgr { background: #F1E1EE; }
+  .hq-breakdown {
+    font-size: 10px; font-weight: 700; color: var(--plum-soft);
+    margin: -2px 0 6px; line-height: 1.3;
+  }
+  .hq-route-bar {
+    display: flex; align-items: center; gap: 4px; flex-wrap: nowrap;
+    margin: 2px 12px 6px; padding: 5px 6px;
+    background: #F6ECD6; border: 1.8px solid var(--line); border-radius: 12px;
+  }
+  .hq-route-lbl {
+    font-size: 9.5px; font-weight: 900; color: var(--plum-soft);
+    text-transform: uppercase; white-space: nowrap; padding: 0 2px;
+  }
+  .hq-route-chip {
+    flex: 1; padding: 4px 3px; border-radius: 8px;
+    border: 1.5px solid var(--line); background: #FFFDF8;
+    color: var(--line); font-size: 10px; font-weight: 800;
+    cursor: pointer; text-align: center; white-space: nowrap;
+  }
+  .hq-route-chip.active { background: #CFE0B8; }
+  .hq-postcard {
+    margin: 0 12px 7px;
+    background: linear-gradient(135deg, #FFF7E6, #FBEAD2);
+    border: 2px solid var(--line); border-radius: 14px;
+    padding: 8px 10px;
+    box-shadow: 0 3px 0 rgba(89, 52, 54, 0.12);
+  }
+  .hq-pc-title { font-size: 12px; font-weight: 900; color: var(--line); }
+  .hq-pc-text { font-size: 10.5px; font-weight: 600; color: var(--plum-soft); margin: 2px 0 6px; line-height: 1.28; }
+  .hq-pc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .hq-controls {
     display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
   }
@@ -483,6 +515,7 @@
   }
   .hq-btn.sage { background: #CFE0B8; }
   .hq-btn.gold { background: #FFD68A; }
+  .hq-btn.mgr { background: #EFE0EC; }
   .hq-btn:disabled { background: #EDE3D3; color: #9A837A; cursor: default; }
   .shop-note {
     background: #FFF3D6; border: 1.8px dashed var(--amber);
@@ -701,6 +734,8 @@
       <button class="btn-cozy primary" id="btnCollectVault" style="padding:8px 11px;font-size:12px;">Collect 0 ♥</button>
     </div>
     <div class="hq-map-wrap" id="hqMap"></div>
+    <div class="hq-route-bar" id="hqRouteBar"></div>
+    <div class="hq-postcard" id="hqPostcard" style="display:none;"></div>
     <div class="hq-event" id="hqEvent" style="display:none;"></div>
     <div class="shop-list" id="hqList" style="padding-top:4px;"></div>
   </div>
@@ -866,23 +901,72 @@
   var FRANCHISE_LOCATIONS = [
     {
       id: 'loc_park', name: 'Willow Park Kiosk', cost: 35, basePayout: 4,
-      favFocus: 'balanced', desc: 'Sunlit matcha & picnic baskets by the ducks.',
+      favFocus: 'balanced', favWeather: 'blossom', favWeatherBonus: 3, weatherLabel: 'Blossom',
+      desc: 'Sunlit matcha & picnic baskets by the ducks.',
       mx: 78, my: 46
     },
     {
       id: 'loc_station', name: 'Morning Platform Bar', cost: 55, basePayout: 7,
-      favFocus: 'roastery', desc: 'Warm commuter espresso right beside the tracks.',
+      favFocus: 'roastery', favWeather: 'sunny', favWeatherBonus: 3, weatherLabel: 'Sunny',
+      desc: 'Warm commuter espresso right beside the tracks.',
       mx: 158, my: 22
     },
     {
       id: 'loc_book', name: 'Lantern Bookshop Café', cost: 80, basePayout: 10,
-      favFocus: 'roastery', desc: 'Quiet poetry nights & honey pour-overs.',
+      favFocus: 'roastery', favWeather: 'rain', favWeatherBonus: 4, weatherLabel: 'Rainy',
+      desc: 'Quiet poetry nights & honey pour-overs.',
       mx: 238, my: 56
     },
     {
       id: 'loc_seaside', name: 'Harbor Sunset Bakery', cost: 115, basePayout: 15,
-      favFocus: 'bakery', desc: 'Buttery croissants overlooking gentle waves.',
+      favFocus: 'bakery', favWeather: 'sunny', favWeatherBonus: 3, weatherLabel: 'Sunny',
+      desc: 'Buttery croissants overlooking gentle waves.',
       mx: 306, my: 28
+    }
+  ];
+
+  var SUPPLY_ROUTES = [
+    { id: 'espresso', label: 'Espresso', focus: 'roastery' },
+    { id: 'matcha',   label: 'Matcha',   focus: 'balanced' },
+    { id: 'bakery',   label: 'Pastries', focus: 'bakery'   },
+    { id: 'books',    label: 'Books',    bookLoc: 'loc_book' }
+  ];
+
+  var BRANCH_MANAGERS = [
+    { id: 'mina', name: 'Mina', role: 'Baker',      trait: '+3♥ at Bakery focus',          unlockBranches: 0 },
+    { id: 'taro', name: 'Taro', role: 'Roaster',    trait: '+3♥ at Roastery focus',        unlockBranches: 0 },
+    { id: 'yuki', name: 'Yuki', role: 'Bookworm',   trait: '+3♥ Bookshop / +1♥ elsewhere', unlockBranches: 2 },
+    { id: 'sora', name: 'Sora', role: 'Early Bird', trait: '+2♥ passive vault tick',       unlockBranches: 3 }
+  ];
+
+  var FRANCHISE_POSTCARDS = [
+    {
+      id: 'pc_club',
+      title: 'Weekend Book Club Invite',
+      text: 'Neighborhood readers want to gather at {name} this afternoon!',
+      a: { label: 'Sponsor Pastries (+8♥ & Book)', hearts: 8, giftBook: true },
+      b: { label: 'Espresso Flight (+12♥ & 2× Promo)', hearts: 12, promo: true }
+    },
+    {
+      id: 'pc_blogger',
+      title: 'Cozy Café Review',
+      text: 'A local photographer snapped {name} in golden light!',
+      a: { label: 'Share Secret Menu (+10♥ & 2× Promo)', hearts: 10, promo: true },
+      b: { label: 'Thank Regulars (+14♥)', hearts: 14 }
+    },
+    {
+      id: 'pc_market',
+      title: 'Pop-Up Corner Stand',
+      text: 'The town square has a sunny booth open near {name}.',
+      a: { label: 'Send Gift Tins (+9♥ & Book)', hearts: 9, giftBook: true },
+      b: { label: 'Run Tasting Cart (+15♥)', hearts: 15 }
+    },
+    {
+      id: 'pc_rainy',
+      title: 'Rainy Afternoon Crowd',
+      text: 'Neighbors ducked inside {name} for something warm!',
+      a: { label: 'Free Cozy Refills (+8♥ & 2× Promo)', hearts: 8, promo: true },
+      b: { label: 'Bake Extra Croissants (+13♥)', hearts: 13 }
     }
   ];
 
@@ -977,6 +1061,8 @@
     hq: {
       vault: 0,
       lastEvent: null,
+      supplyRoute: 'espresso',
+      pendingPostcard: null,
       branches: {}
     }
   };
@@ -990,9 +1076,11 @@
       for (var k in parsed) {
         if (parsed.hasOwnProperty(k)) merged[k] = parsed[k];
       }
-      if (!merged.hq || typeof merged.hq !== 'object') merged.hq = { vault: 0, lastEvent: null, branches: {} };
+      if (!merged.hq || typeof merged.hq !== 'object') merged.hq = { vault: 0, lastEvent: null, supplyRoute: 'espresso', pendingPostcard: null, branches: {} };
       if (!merged.hq.branches || typeof merged.hq.branches !== 'object') merged.hq.branches = {};
       if (typeof merged.hq.vault !== 'number') merged.hq.vault = 0;
+      if (!merged.hq.supplyRoute) merged.hq.supplyRoute = 'espresso';
+      if (merged.hq.pendingPostcard === undefined) merged.hq.pendingPostcard = null;
       if (!Array.isArray(merged.booksCollected)) merged.booksCollected = ['b1'];
       if (typeof merged.booksSold !== 'number') merged.booksSold = 0;
       if (!merged.staffPickId) merged.staffPickId = 'b1';
@@ -1452,7 +1540,7 @@
     return hasExp(req);
   }
 
-  // Franchise HQ Helpers (light zero-stress management simulator!)
+  // Franchise HQ Helpers (zero-stress Tycoon management simulator!)
   function getOpenBranchIds() {
     if (!S.hq || !S.hq.branches) return [];
     return Object.keys(S.hq.branches);
@@ -1460,15 +1548,91 @@
   function getBranchState(id) {
     return (S.hq && S.hq.branches && S.hq.branches[id]) || null;
   }
-  function getBranchPayout(loc) {
+  function getManagerById(id) {
+    for (var i = 0; i < BRANCH_MANAGERS.length; i++) {
+      if (BRANCH_MANAGERS[i].id === id) return BRANCH_MANAGERS[i];
+    }
+    return null;
+  }
+  function getUnlockedManagers() {
+    var openCount = getOpenBranchIds().length;
+    var out = [];
+    for (var i = 0; i < BRANCH_MANAGERS.length; i++) {
+      if (openCount >= BRANCH_MANAGERS[i].unlockBranches) out.push(BRANCH_MANAGERS[i]);
+    }
+    return out;
+  }
+  function hasManagerAssigned(mgrId) {
+    var ids = getOpenBranchIds();
+    for (var i = 0; i < ids.length; i++) {
+      if (S.hq.branches[ids[i]] && S.hq.branches[ids[i]].managerId === mgrId) return true;
+    }
+    return false;
+  }
+  function cycleBranchManager(locId) {
+    var b = getBranchState(locId);
+    if (!b) return;
+    var pool = [null];
+    var unlocked = getUnlockedManagers();
+    for (var i = 0; i < unlocked.length; i++) pool.push(unlocked[i].id);
+    var cur = b.managerId || null;
+    var nextId = pool[(pool.indexOf(cur) + 1) % pool.length];
+    if (nextId) {
+      var ids = getOpenBranchIds();
+      for (var j = 0; j < ids.length; j++) {
+        if (ids[j] !== locId && S.hq.branches[ids[j]].managerId === nextId) {
+          S.hq.branches[ids[j]].managerId = null;
+        }
+      }
+    }
+    b.managerId = nextId;
+    saveState(); sfxPop(); renderHq();
+    if (nextId) {
+      var m = getManagerById(nextId);
+      showToast(m.name + ' (' + m.role + ') assigned!');
+    }
+  }
+  function getBranchPayoutBreakdown(loc) {
     var b = getBranchState(loc.id);
-    if (!b) return 0;
+    if (!b) return null;
     var staffLv = b.staffLv || 1;
     var decorLv = b.decorLv || 1;
     var focus = b.focus || 'balanced';
-    var base = loc.basePayout + (staffLv - 1) * 3 + (decorLv - 1) * 2;
-    var matchBonus = (focus === loc.favFocus) ? 2 : (focus === 'balanced' ? 1 : 0);
-    return (base + matchBonus) * (b.promo ? 2 : 1);
+    var base = loc.basePayout;
+    var staff = (staffLv - 1) * 3;
+    var decor = (decorLv - 1) * 2;
+    var focusBonus = (focus === loc.favFocus) ? 2 : (focus === 'balanced' ? 1 : 0);
+    var weatherBonus = (loc.favWeather && currentWeather === loc.favWeather) ? (loc.favWeatherBonus || 3) : 0;
+    var bookBonus = (loc.id === 'loc_book' && S.staffPickId && S.booksCollected && S.booksCollected.indexOf(S.staffPickId) >= 0) ? 2 : 0;
+    var routeId = (S.hq && S.hq.supplyRoute) || 'espresso';
+    var routeBonus = 0;
+    for (var r = 0; r < SUPPLY_ROUTES.length; r++) {
+      var rt = SUPPLY_ROUTES[r];
+      if (rt.id === routeId) {
+        if (rt.focus && focus === rt.focus) routeBonus = 2;
+        else if (rt.bookLoc && loc.id === rt.bookLoc) routeBonus = 3;
+        else routeBonus = 1;
+      }
+    }
+    var mgrBonus = 0;
+    var mgr = b.managerId ? getManagerById(b.managerId) : null;
+    if (mgr) {
+      if (mgr.id === 'mina' && focus === 'bakery') mgrBonus = 3;
+      else if (mgr.id === 'taro' && focus === 'roastery') mgrBonus = 3;
+      else if (mgr.id === 'yuki') mgrBonus = (loc.id === 'loc_book' ? 3 : 1);
+      else if (mgr.id === 'sora') mgrBonus = 1;
+    }
+    var subtotal = base + staff + decor + focusBonus + weatherBonus + bookBonus + routeBonus + mgrBonus;
+    var total = subtotal * (b.promo ? 2 : 1);
+    return {
+      base: base, staff: staff, decor: decor, focus: focusBonus,
+      weather: weatherBonus, book: bookBonus, route: routeBonus,
+      mgr: mgrBonus, promo: !!b.promo, total: total
+    };
+  }
+  function getBranchPayout(loc) {
+    var bd = getBranchPayoutBreakdown(loc);
+    return bd ? bd.total : 0;
   }
   function getTotalFranchisePayout() {
     var sum = 0;
@@ -1476,6 +1640,49 @@
       sum += getBranchPayout(FRANCHISE_LOCATIONS[i]);
     }
     return sum;
+  }
+  function pickNewPostcard(openIds) {
+    if (!openIds || openIds.length === 0) return null;
+    var locId = openIds[Math.floor(Math.random() * openIds.length)];
+    var tmpl = FRANCHISE_POSTCARDS[Math.floor(Math.random() * FRANCHISE_POSTCARDS.length)];
+    return { id: tmpl.id, locId: locId };
+  }
+  function resolvePostcardChoice(choiceKey) {
+    var pc = S.hq && S.hq.pendingPostcard;
+    if (!pc) return;
+    var tmpl = null;
+    for (var i = 0; i < FRANCHISE_POSTCARDS.length; i++) {
+      if (FRANCHISE_POSTCARDS[i].id === pc.id) tmpl = FRANCHISE_POSTCARDS[i];
+    }
+    if (!tmpl) { S.hq.pendingPostcard = null; renderHq(); return; }
+    var opt = tmpl[choiceKey];
+    var b = getBranchState(pc.locId);
+    var msg = [];
+    if (opt.hearts) {
+      S.hearts += opt.hearts;
+      msg.push('+' + opt.hearts + ' ♥');
+    }
+    if (opt.promo && b) {
+      b.promo = true;
+      msg.push('Free 2× Promo!');
+    }
+    if (opt.giftBook) {
+      var unowned = [];
+      for (var bi = 0; bi < BOOK_CATALOG.length; bi++) {
+        if (S.booksCollected.indexOf(BOOK_CATALOG[bi].id) < 0) unowned.push(BOOK_CATALOG[bi]);
+      }
+      if (unowned.length > 0) {
+        var gift = unowned[Math.floor(Math.random() * unowned.length)];
+        S.booksCollected.push(gift.id);
+        msg.push('Book: "' + gift.short + '"');
+      } else {
+        S.hearts += 5;
+        msg.push('+5 ♥ (full library!)');
+      }
+    }
+    S.hq.pendingPostcard = null;
+    saveState(); sfxChime(); updateHud(); renderHq();
+    showToast('Postcard resolved: ' + msg.join(' • '));
   }
   function processFranchiseShift() {
     if (!hasExp('exp_office')) return 0;
@@ -1488,6 +1695,10 @@
       if (!b) continue;
       earned += getBranchPayout(loc);
       b.promo = false; // promo campaign runs for 1 full shift
+    }
+    // Queue a cozy 2-choice postcard if none is currently waiting
+    if (!S.hq.pendingPostcard) {
+      S.hq.pendingPostcard = pickNewPostcard(open);
     }
     // Gentle cozy postcard bonus event (55% chance each new day!)
     S.hq.lastEvent = null;
@@ -5852,7 +6063,7 @@
     var btnOff = document.getElementById('btnOffice');
     if (btnOff) btnOff.style.display = hasExp('exp_office') ? 'inline-flex' : 'none';
     var hqDot = document.getElementById('hqDot');
-    if (hqDot) hqDot.className = 'notif-dot' + ((S.hq && S.hq.vault > 0) ? ' show' : '');
+    if (hqDot) hqDot.className = 'notif-dot' + ((S.hq && (S.hq.vault > 0 || S.hq.pendingPostcard)) ? ' show' : '');
     var btnW = document.getElementById('btnWeather');
     if (btnW && btnW.getAttribute('data-w') !== currentWeather) {
       btnW.setAttribute('data-w', currentWeather);
@@ -6275,6 +6486,7 @@
     for (var i = 0; i < FRANCHISE_LOCATIONS.length; i++) {
       var loc = FRANCHISE_LOCATIONS[i];
       var isOpen = openIds.indexOf(loc.id) >= 0;
+      var isWeatherFav = (loc.favWeather && currentWeather === loc.favWeather);
       var prevX = i === 0 ? 32 : FRANCHISE_LOCATIONS[i - 1].mx;
       var prevY = i === 0 ? (38 + yOff) : (FRANCHISE_LOCATIONS[i - 1].my + 4 + yOff);
       var cy = loc.my + 4 + yOff;
@@ -6283,7 +6495,8 @@
       var shortName = loc.name.split(' ')[0];
       var bSpr = BRANCH_SPR_MAP[loc.id] || 'branch_park';
       var lblY = (loc.my < 32) ? (cy + 25) : (cy - 19);
-      nodes += '<g><circle cx="' + loc.mx + '" cy="' + cy + '" r="15" fill="' + (isOpen ? '#FFFDF8' : 'rgba(248,238,220,0.92)') + '" stroke="#593436" stroke-width="1.8" ' + (isOpen ? '' : 'stroke-dasharray="3 2"') + '/>' +
+      nodes += '<g class="hq-pin" data-loc="' + loc.id + '" style="cursor:pointer;">' +
+        '<circle cx="' + loc.mx + '" cy="' + cy + '" r="15" fill="' + (isOpen ? (isWeatherFav ? '#E6F4F9' : '#FFFDF8') : 'rgba(248,238,220,0.92)') + '" stroke="' + (isOpen && isWeatherFav ? '#4F8EA3' : '#593436') + '" stroke-width="1.8" ' + (isOpen ? '' : 'stroke-dasharray="3 2"') + '/>' +
         '<image href="assets/' + bSpr + '.webp" x="' + (loc.mx - 12) + '" y="' + (cy - 12) + '" width="24" height="24" opacity="' + (isOpen ? '1' : '0.52') + '"/>' +
         '<rect x="' + (loc.mx - 24) + '" y="' + (lblY - 8.5) + '" width="48" height="11.5" rx="5.5" fill="rgba(255,253,248,0.92)" stroke="#593436" stroke-width="0.9"/>' +
         '<text x="' + loc.mx + '" y="' + lblY + '" font-size="7.8" font-weight="800" fill="#593436" text-anchor="middle">' + shortName + '</text></g>';
@@ -6292,7 +6505,8 @@
   }
 
   function renderHq() {
-    if (!S.hq) S.hq = { vault: 0, lastEvent: null, branches: {} };
+    if (!S.hq) S.hq = { vault: 0, lastEvent: null, supplyRoute: 'espresso', pendingPostcard: null, branches: {} };
+    if (!S.hq.supplyRoute) S.hq.supplyRoute = 'espresso';
     var openCount = getOpenBranchIds().length;
     var perShift = getTotalFranchisePayout();
     var vault = S.hq.vault || 0;
@@ -6302,7 +6516,62 @@
     var colBtn = document.getElementById('btnCollectVault');
     colBtn.textContent = 'Collect ' + vault + ' ♥';
     colBtn.disabled = vault <= 0;
-    document.getElementById('hqMap').innerHTML = renderHqMapSvg();
+
+    var mapEl = document.getElementById('hqMap');
+    mapEl.innerHTML = renderHqMapSvg();
+    var pins = mapEl.querySelectorAll('.hq-pin');
+    for (var pi = 0; pi < pins.length; pi++) {
+      pins[pi].onclick = function() {
+        var targetCard = document.getElementById('hq-card-' + this.getAttribute('data-loc'));
+        if (targetCard && targetCard.scrollIntoView) targetCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      };
+    }
+
+    // Daily Supply Route selector bar
+    var routeBar = document.getElementById('hqRouteBar');
+    routeBar.innerHTML = '<span class="hq-route-lbl">Supply</span>';
+    for (var ri = 0; ri < SUPPLY_ROUTES.length; ri++) {
+      (function(rt) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'hq-route-chip' + (S.hq.supplyRoute === rt.id ? ' active' : '');
+        chip.textContent = rt.label;
+        chip.onclick = function() {
+          S.hq.supplyRoute = rt.id;
+          saveState(); sfxPop(); renderHq();
+          showToast('Supply Route: ' + rt.label);
+        };
+        routeBar.appendChild(chip);
+      })(SUPPLY_ROUTES[ri]);
+    }
+
+    // Interactive 2-Choice Cozy Postcard
+    var pcEl = document.getElementById('hqPostcard');
+    var pendingPc = S.hq.pendingPostcard;
+    var pcTmpl = null;
+    var pcLoc = null;
+    if (pendingPc) {
+      for (var pti = 0; pti < FRANCHISE_POSTCARDS.length; pti++) {
+        if (FRANCHISE_POSTCARDS[pti].id === pendingPc.id) pcTmpl = FRANCHISE_POSTCARDS[pti];
+      }
+      for (var pli = 0; pli < FRANCHISE_LOCATIONS.length; pli++) {
+        if (FRANCHISE_LOCATIONS[pli].id === pendingPc.locId) pcLoc = FRANCHISE_LOCATIONS[pli];
+      }
+    }
+    if (pcTmpl && pcLoc && getBranchState(pcLoc.id)) {
+      pcEl.style.display = 'block';
+      pcEl.innerHTML =
+        '<div class="hq-pc-title">✉ ' + pcTmpl.title + '</div>' +
+        '<div class="hq-pc-text">' + pcTmpl.text.replace('{name}', pcLoc.name) + '</div>' +
+        '<div class="hq-pc-actions">' +
+          '<button class="hq-btn sage" id="btnPcA">' + pcTmpl.a.label + '</button>' +
+          '<button class="hq-btn gold" id="btnPcB">' + pcTmpl.b.label + '</button>' +
+        '</div>';
+      document.getElementById('btnPcA').onclick = function() { resolvePostcardChoice('a'); };
+      document.getElementById('btnPcB').onclick = function() { resolvePostcardChoice('b'); };
+    } else {
+      pcEl.style.display = 'none';
+    }
 
     var evEl = document.getElementById('hqEvent');
     if (S.hq.lastEvent) {
@@ -6318,12 +6587,13 @@
       (function(loc) {
         var b = getBranchState(loc.id);
         var card = document.createElement('div');
+        card.id = 'hq-card-' + loc.id;
         if (!b) {
           card.className = 'hq-card locked';
           var bIconL = BRANCH_SPR_MAP[loc.id] || 'branch_park';
           card.innerHTML =
             '<div class="hq-card-top" style="gap:10px;align-items:center;"><img src="assets/' + bIconL + '.webp" alt="" style="width:42px;height:42px;object-fit:contain;flex-shrink:0;filter:grayscale(0.7) opacity(0.75);"><div style="flex:1;"><div class="hq-card-title">' + loc.name + '</div>' +
-            '<div class="hq-card-sub">' + loc.desc + ' Base: +' + loc.basePayout + ' ♥/shift.</div></div></div>';
+            '<div class="hq-card-sub">' + loc.desc + ' Loves ' + loc.weatherLabel + ' weather (+' + loc.favWeatherBonus + '♥). Base: +' + loc.basePayout + ' ♥/shift.</div></div></div>';
           var openBtn = document.createElement('button');
           openBtn.className = 'buy-btn';
           openBtn.style.marginTop = '8px';
@@ -6332,7 +6602,8 @@
           openBtn.onclick = function() {
             if (S.hearts < loc.cost) return;
             S.hearts -= loc.cost;
-            S.hq.branches[loc.id] = { staffLv: 1, decorLv: 1, focus: 'balanced', promo: false };
+            S.hq.branches[loc.id] = { staffLv: 1, decorLv: 1, focus: 'balanced', promo: false, managerId: null };
+            if (!S.hq.pendingPostcard) S.hq.pendingPostcard = pickNewPostcard(getOpenBranchIds());
             unlockNote('first_franchise');
             var stampId = 'stamp_' + loc.id.replace('loc_', '');
             unlockNote(stampId);
@@ -6347,11 +6618,22 @@
         var staffLv = b.staffLv || 1;
         var decorLv = b.decorLv || 1;
         var focus = b.focus || 'balanced';
-        var payout = getBranchPayout(loc);
+        var bd = getBranchPayoutBreakdown(loc);
+        var payout = bd.total;
+        var mgr = b.managerId ? getManagerById(b.managerId) : null;
         var starsCount = Math.min(5, 1 + (staffLv - 1) + (decorLv - 1) + (focus === loc.favFocus ? 1 : 0));
         var starsStr = '★★★★★'.slice(0, starsCount) + '☆☆☆☆☆'.slice(0, 5 - starsCount);
         var focusLabel = focus.charAt(0).toUpperCase() + focus.slice(1);
         var isMatch = (focus === loc.favFocus);
+
+        var parts = ['Base ' + bd.base];
+        if (bd.staff) parts.push('Staff +' + bd.staff);
+        if (bd.decor) parts.push('Decor +' + bd.decor);
+        if (bd.focus) parts.push('Focus +' + bd.focus);
+        if (bd.weather) parts.push(loc.weatherLabel + ' +' + bd.weather);
+        if (bd.book) parts.push('Pick +' + bd.book);
+        if (bd.route) parts.push('Route +' + bd.route);
+        if (bd.mgr) parts.push(mgr.name + ' +' + bd.mgr);
 
         card.className = 'hq-card';
         var bIconO = BRANCH_SPR_MAP[loc.id] || 'branch_park';
@@ -6365,8 +6647,11 @@
           '<div class="hq-badges">' +
             '<span class="hq-badge">+' + payout + ' ♥/shift</span>' +
             '<span class="hq-badge' + (isMatch ? ' match' : '') + '">' + (isMatch ? '✨ Favorite: ' : 'Focus: ') + focusLabel + '</span>' +
+            (bd.weather ? '<span class="hq-badge weather">☀ ' + loc.weatherLabel + ' +' + bd.weather + '</span>' : '') +
+            (mgr ? '<span class="hq-badge mgr">' + mgr.name + ' (' + mgr.role + ')</span>' : '') +
             (b.promo ? '<span class="hq-badge promo">2× Next Shift!</span>' : '') +
-          '</div>';
+          '</div>' +
+          '<div class="hq-breakdown">' + parts.join(' · ') + (bd.promo ? ' · ×2 Promo' : '') + '</div>';
 
         var grid = document.createElement('div');
         grid.className = 'hq-controls';
@@ -6383,7 +6668,15 @@
         };
         grid.appendChild(btnFocus);
 
-        // 2. Upgrade Staff Team (Lv 1..3)
+        // 2. Assign Named Mini-Manager (free swap across sister cafés!)
+        var btnMgr = document.createElement('button');
+        btnMgr.className = 'hq-btn mgr';
+        btnMgr.textContent = mgr ? ('Mgr: ' + mgr.name) : 'Assign Manager';
+        btnMgr.title = mgr ? mgr.trait : 'Tap to assign a cozy manager';
+        btnMgr.onclick = function() { cycleBranchManager(loc.id); };
+        grid.appendChild(btnMgr);
+
+        // 3. Upgrade Staff Team (Lv 1..3)
         var sCost = 22 + staffLv * 16;
         var btnStaff = document.createElement('button');
         btnStaff.className = 'hq-btn';
@@ -6402,7 +6695,7 @@
         }
         grid.appendChild(btnStaff);
 
-        // 3. Renovate Decor (Lv 1..3)
+        // 4. Renovate Decor (Lv 1..3)
         var dCost = 18 + decorLv * 14;
         var btnDecor = document.createElement('button');
         btnDecor.className = 'hq-btn';
@@ -6421,11 +6714,12 @@
         }
         grid.appendChild(btnDecor);
 
-        // 4. Optional Cozy Promo (6 ♥ -> 2× next shift payout!)
+        // 5. Optional Cozy Promo (6 ♥ -> 2× next shift payout!) spans full width cleanly
         var btnPromo = document.createElement('button');
         btnPromo.className = 'hq-btn gold';
+        btnPromo.style.gridColumn = '1 / -1';
         if (b.promo) {
-          btnPromo.textContent = 'Promo Active ✓';
+          btnPromo.textContent = 'Promo Active (2× Next Shift) ✓';
           btnPromo.disabled = true;
         } else {
           btnPromo.textContent = 'Run 2× Promo (6♥)';
