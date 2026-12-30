@@ -207,6 +207,18 @@
   }
   .zoom-btn:active { background: #F1DEC5; border-color: var(--line); }
   .zoom-btn.reset { font-size: 13px; width: 26px; }
+  .back-cafe-btn {
+    position: fixed;
+    left: 50%; transform: translateX(-50%);
+    bottom: max(18px, calc(env(safe-area-inset-bottom) + 14px));
+    background: #FFF8EC; color: var(--line);
+    border: 2.5px solid var(--line); border-radius: 999px;
+    padding: 8px 18px; font-size: 13px; font-weight: 800;
+    box-shadow: var(--shadow); cursor: pointer;
+    z-index: 14; display: none; white-space: nowrap;
+  }
+  .back-cafe-btn.show { display: inline-flex; align-items: center; gap: 6px; }
+  .back-cafe-btn:active { transform: translateX(-50%) translateY(2px); }
   canvas { touch-action: none; }
 
   /* Modal Overlay (CozyNet Browser & Scrapbook) */
@@ -471,6 +483,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<button class="back-cafe-btn" id="btnBackCafe">← Back to Café</button>
 <div class="zoom-dock" id="zoomDock" aria-label="Camera Zoom">
   <button class="zoom-btn" id="btnZoomOut" title="Zoom Out">−</button>
   <button class="zoom-btn reset" id="btnZoomReset" title="Reset View">⌖</button>
@@ -979,7 +992,19 @@
   var userZoom = 1, targetUserZoom = 1;
   var camPanX = 0, camPanY = 0, targetPanX = 0, targetPanY = 0;
   var bgCachePanX = 0, bgCachePanY = 0, bgPanSettleTimer = 0;
+  var OFFICE_ART = {
+    w: 760, h: 850,
+    topX: 0.500, topY: 0.511,
+    spanX: 0.464, spanY: 0.217
+  };
+  var OFFICE_ORIGIN = { gx: 7.40, gy: -7.40 };
   var OFFICE_DOOR = { gx: 4.92, gy: 0.0, standX: 4.92, standY: 0.48 };
+  var OFFICE_DOOR_IN = { gx: 7.40 + 0.72, gy: -7.40 + 5.20 };
+  var OFFICE_DESK = {
+    gx: 7.40 + 2.55, gy: -7.40 + 2.38,
+    standX: 7.40 + 3.45, standY: -7.40 + 2.52
+  };
+  var activeRoom = 'cafe'; // 'cafe' | 'office'
   var officeDoorOpen = 0;
   var GRID_N = 6;
   var bgX = 0, bgY = 0, bgW = 390, bgH = 693;
@@ -996,6 +1021,8 @@
   var ASSET_PATHS = {
     room_day: 'assets/cafe_room_day.webp',
     room_night: 'assets/cafe_room_night.webp',
+    office_day: 'assets/office_room_day.webp',
+    office_night: 'assets/office_room_night.webp',
     barista: 'assets/barista.webp',
     boyfriend_gaming: 'assets/boyfriend_gaming.webp',
     rocky_sleepy: 'assets/rocky_sleepy.webp',
@@ -1253,8 +1280,8 @@
     zoomTrailTimer: 0,
     hop: 0,
     inOffice: false,
-    officePhase: null, // null | 'toDoor' | 'entering' | 'inside' | 'leaving'
-    officeTimer: 0,
+    officePhase: null, // null | 'toOffice' | 'inside' | 'toCafe'
+    waypoints: [],
     openHqTimer: 0,
     queuedAfterOffice: null
   };
@@ -1601,12 +1628,35 @@
     updateCameraMetrics();
   }
 
+  function getOfficeRoomRect() {
+    var ow = (3 * TILE_W) / OFFICE_ART.spanX;
+    var oh = ow * (OFFICE_ART.h / OFFICE_ART.w);
+    var pTop = iso(OFFICE_ORIGIN.gx, OFFICE_ORIGIN.gy, 0);
+    return {
+      x: pTop.x - OFFICE_ART.topX * ow,
+      y: pTop.y - OFFICE_ART.topY * oh,
+      w: ow, h: oh,
+      pTop: pTop,
+      center: iso(OFFICE_ORIGIN.gx + 3.0, OFFICE_ORIGIN.gy + 2.6, 0)
+    };
+  }
+
+  function getOfficeFocusPan() {
+    // Compute exact pan offset relative to (camPanX=0, camPanY=0) to center the full-scale Office on screen!
+    var baseX = (W * 0.5) - (iso(OFFICE_ORIGIN.gx + 3.0, OFFICE_ORIGIN.gy + 2.2, 0).x - camPanX);
+    var baseY = (H * 0.51) - (iso(OFFICE_ORIGIN.gx + 3.0, OFFICE_ORIGIN.gy + 2.2, 0).y - camPanY);
+    return { x: baseX, y: baseY };
+  }
+
   function clampPan() {
-    var maxX = Math.max(90, W * 0.42 * userZoom);
-    var maxY = Math.max(90, H * 0.34 * userZoom);
-    if (targetPanX < -maxX) targetPanX = -maxX;
+    var hasOff = hasExp('exp_office');
+    var minX = hasOff ? Math.min(-W * 1.45 * userZoom, -W * 1.25) : -Math.max(90, W * 0.42 * userZoom);
+    var maxX = Math.max(90, W * 0.46 * userZoom);
+    var minY = -Math.max(90, H * 0.36 * userZoom);
+    var maxY = hasOff ? Math.max(H * 0.72 * userZoom, 320) : Math.max(90, H * 0.34 * userZoom);
+    if (targetPanX < minX) targetPanX = minX;
     if (targetPanX > maxX) targetPanX = maxX;
-    if (targetPanY < -maxY) targetPanY = -maxY;
+    if (targetPanY < minY) targetPanY = minY;
     if (targetPanY > maxY) targetPanY = maxY;
   }
 
@@ -1644,10 +1694,14 @@
     barista.actionQueue = [];
     barista.inOffice = false;
     barista.officePhase = null;
-    barista.officeTimer = 0;
+    barista.waypoints = [];
     barista.openHqTimer = 0;
     barista.queuedAfterOffice = null;
+    activeRoom = 'cafe';
+    targetPanX = 0; targetPanY = 0;
     officeDoorOpen = 0;
+    var bcb = document.getElementById('btnBackCafe');
+    if (bcb) bcb.classList.remove('show');
     phase = 'day';
     servedToday = 0;
     totalSpawnedToday = 0;
@@ -1736,42 +1790,87 @@
     updateHud();
   }
 
-  function goToOffice() {
+  function syncBackCafeBtn() {
+    var bcb = document.getElementById('btnBackCafe');
+    if (bcb) bcb.classList.toggle('show', activeRoom === 'office' && hasExp('exp_office'));
+  }
+
+  function goToOffice(skipAutoModal) {
     if (!hasExp('exp_office')) return;
+    activeRoom = 'office';
+    targetUserZoom = 1.0;
+    userZoom = 1.0;
+    updateCameraMetrics();
+    var fp = getOfficeFocusPan();
+    targetPanX = fp.x;
+    targetPanY = fp.y;
+    clampPan();
+    bgPanSettleTimer = 0.22;
+    syncBackCafeBtn();
+
     if (barista.inOffice && barista.officePhase === 'inside') {
-      openHqModal();
-      sfxPop();
+      if (!skipAutoModal) { openHqModal(); sfxPop(); }
       return;
     }
+    if (barista.officePhase === 'toOffice') return;
     barista.actionQueue = [];
     barista.queuedAfterOffice = null;
     barista.openHqTimer = 0;
-    if (barista.officePhase === 'entering' || barista.officePhase === 'toDoor') return;
-    barista.officePhase = 'toDoor';
-    barista.tx = OFFICE_DOOR.standX;
-    barista.ty = OFFICE_DOOR.standY;
-    barista.pendingAction = 'office';
+    barista.inOffice = false;
+    barista.officePhase = 'toOffice';
+    barista.pendingAction = skipAutoModal ? 'office_stay' : 'office';
+    // Walk through café -> swinging OFFICE door -> honey-oak breezeway -> full-scale Office desk!
+    barista.waypoints = [
+      { gx: OFFICE_DOOR.standX, gy: OFFICE_DOOR.standY },
+      { gx: 5.20, gy: -0.35 },
+      { gx: OFFICE_DOOR_IN.gx, gy: OFFICE_DOOR_IN.gy },
+      { gx: OFFICE_DESK.standX, gy: OFFICE_DESK.standY }
+    ];
+    if (barista.gx > 6.2) barista.waypoints = [{ gx: OFFICE_DESK.standX, gy: OFFICE_DESK.standY }];
+    var nxt = barista.waypoints.shift();
+    barista.tx = nxt.gx; barista.ty = nxt.gy;
     barista.moving = true;
-    if (barista.tx < barista.gx - 0.05) barista.facing = -1;
-    else if (barista.tx > barista.gx + 0.05) barista.facing = 1;
+    barista.facing = 1;
     sfxPop();
-    showToast('Heading to the Office…');
+    showToast('Walking to the Office…');
+  }
+
+  function returnToCafe(nextStation) {
+    activeRoom = 'cafe';
+    targetPanX = 0;
+    targetPanY = 0;
+    targetUserZoom = 1.0;
+    bgPanSettleTimer = 0.22;
+    syncBackCafeBtn();
+    barista.openHqTimer = 0;
+    if (barista.inOffice || barista.officePhase === 'inside' || barista.officePhase === 'toOffice') {
+      barista.inOffice = false;
+      barista.officePhase = 'toCafe';
+      barista.queuedAfterOffice = nextStation || null;
+      barista.pendingAction = null;
+      barista.waypoints = [
+        { gx: OFFICE_DOOR_IN.gx, gy: OFFICE_DOOR_IN.gy },
+        { gx: 5.20, gy: -0.35 },
+        { gx: OFFICE_DOOR.standX, gy: OFFICE_DOOR.standY }
+      ];
+      var nxt = barista.waypoints.shift();
+      barista.tx = nxt.gx; barista.ty = nxt.gy;
+      barista.moving = true;
+      barista.facing = -1;
+      sfxPop();
+    } else if (nextStation) {
+      dispatchBaristaTo(nextStation);
+    }
   }
 
   function dispatchBaristaTo(st) {
-    if (barista.inOffice || barista.officePhase === 'entering' || barista.officePhase === 'leaving') {
-      barista.queuedAfterOffice = st;
-      barista.openHqTimer = 0;
-      if (barista.officePhase !== 'leaving') {
-        barista.officePhase = 'leaving';
-        barista.officeTimer = 0;
-        barista.inOffice = false;
+    if (barista.inOffice || barista.officePhase === 'inside' || barista.officePhase === 'toOffice' || barista.officePhase === 'toCafe') {
+      if (barista.officePhase === 'toCafe') {
+        barista.queuedAfterOffice = st;
+      } else {
+        returnToCafe(st);
       }
       return;
-    }
-    if (barista.officePhase === 'toDoor') {
-      barista.officePhase = null;
-      barista.pendingAction = null;
     }
     barista.tx = st.standX;
     barista.ty = st.standY;
@@ -1782,7 +1881,7 @@
   }
 
   function commandBarista(st) {
-    if (barista.inOffice || barista.officePhase === 'entering' || barista.officePhase === 'leaving' || barista.officePhase === 'toDoor') {
+    if (barista.inOffice || barista.officePhase === 'inside' || barista.officePhase === 'toOffice' || barista.officePhase === 'toCafe') {
       dispatchBaristaTo(st);
       return;
     }
@@ -1978,9 +2077,12 @@
     clockT += dt;
     camZoom += (targetZoom - camZoom) * Math.min(1, dt * 6);
     userZoom += (targetUserZoom - userZoom) * Math.min(1, dt * 9);
-    camPanX += (targetPanX - camPanX) * Math.min(1, dt * 10);
-    camPanY += (targetPanY - camPanY) * Math.min(1, dt * 10);
-    if (bgPanSettleTimer > 0) {
+    var prevPx = camPanX, prevPy = camPanY;
+    camPanX += (targetPanX - camPanX) * Math.min(1, dt * 7.5);
+    camPanY += (targetPanY - camPanY) * Math.min(1, dt * 7.5);
+    if (Math.hypot(camPanX - prevPx, camPanY - prevPy) > 0.35 || Math.hypot(targetPanX - camPanX, targetPanY - camPanY) > 1.2) {
+      bgPanSettleTimer = 0.14;
+    } else if (bgPanSettleTimer > 0) {
       bgPanSettleTimer -= dt;
       if (bgPanSettleTimer <= 0) bgCacheKey = '';
     }
@@ -2011,60 +2113,34 @@
       }
     }
 
-    // Barista movement & physical Office doorway transition
+    // Barista movement across café floor, swinging OFFICE door, breezeway & full-scale Office!
     if (barista.speedBoost > 0) barista.speedBoost = Math.max(0, barista.speedBoost - dt);
     if (barista.hop > 0) barista.hop = Math.max(0, barista.hop - dt * 3.5);
-    var wantDoorOpen = (barista.officePhase === 'entering' || barista.officePhase === 'leaving' ||
-      (barista.officePhase === 'toDoor' && Math.hypot(barista.gx - OFFICE_DOOR.standX, barista.gy - OFFICE_DOOR.standY) < 1.15));
+    var nearDoor = Math.hypot(barista.gx - OFFICE_DOOR.gx, barista.gy - OFFICE_DOOR.gy) < 1.35;
+    var wantDoorOpen = nearDoor && (barista.officePhase === 'toOffice' || barista.officePhase === 'toCafe');
     officeDoorOpen += ((wantDoorOpen ? 1 : 0) - officeDoorOpen) * Math.min(1, dt * 7);
 
-    if (barista.officePhase === 'entering') {
-      barista.officeTimer += dt;
-      barista.moving = true;
-      barista.walkPhase += dt * 12;
-      if (barista.officeTimer >= 0.46) {
-        barista.officePhase = 'inside';
-        barista.inOffice = true;
-        barista.moving = false;
-        barista.openHqTimer = 0.24;
-        var od = getOfficeGeometry();
-        spawnSparkles(od.cx, od.cy - 18, '#FFE2A8', 8);
-      }
-    } else if (barista.officePhase === 'inside') {
+    if (barista.officePhase === 'inside') {
       barista.moving = false;
       if (barista.openHqTimer > 0) {
         barista.openHqTimer -= dt;
-        if (barista.openHqTimer <= 0) {
-          openHqModal();
-        }
-      }
-    } else if (barista.officePhase === 'leaving') {
-      barista.officeTimer += dt;
-      barista.moving = true;
-      barista.walkPhase += dt * 12;
-      if (barista.officeTimer >= 0.40) {
-        barista.officePhase = null;
-        barista.inOffice = false;
-        barista.gx = OFFICE_DOOR.standX;
-        barista.gy = OFFICE_DOOR.standY;
-        barista.moving = false;
-        var qSt = barista.queuedAfterOffice;
-        barista.queuedAfterOffice = null;
-        if (qSt) dispatchBaristaTo(qSt);
+        if (barista.openHqTimer <= 0) openHqModal();
       }
     } else {
       var dx = barista.tx - barista.gx;
       var dy = barista.ty - barista.gy;
       var dist = Math.hypot(dx, dy);
-      if (dist > 0.05) {
+      if (dist > 0.06) {
         var walkMul = S.ownedUpgrades.indexOf('fast_walk') >= 0 ? 1.32 : 1.0;
-        var spd = (barista.speedBoost > 0 ? 4.4 : 2.85) * walkMul;
+        var inCorridor = (barista.officePhase === 'toOffice' || barista.officePhase === 'toCafe');
+        var spd = (inCorridor ? 4.8 : (barista.speedBoost > 0 ? 4.4 : 2.85)) * walkMul;
         var step = Math.min(dist, spd * dt);
         barista.gx += (dx / dist) * step;
         barista.gy += (dy / dist) * step;
-        barista.walkPhase += dt * (barista.speedBoost > 0 ? 16 : 11);
+        barista.facing = (dx - dy >= 0) ? 1 : -1;
+        barista.walkPhase += dt * (barista.speedBoost > 0 || inCorridor ? 15 : 11);
         barista.moving = true;
-        if (barista.speedBoost > 0) {
+        if (barista.speedBoost > 0 && !inCorridor) {
           barista.zoomTrailTimer -= dt;
           if (barista.zoomTrailTimer <= 0) {
             barista.zoomTrailTimer = 0.12;
@@ -2076,12 +2152,27 @@
             });
           }
         }
+      } else if (barista.waypoints && barista.waypoints.length > 0) {
+        var nextWp = barista.waypoints.shift();
+        barista.tx = nextWp.gx;
+        barista.ty = nextWp.gy;
+        barista.moving = true;
       } else {
         barista.moving = false;
-        if (barista.pendingAction === 'office') {
+        if (barista.officePhase === 'toOffice') {
+          barista.officePhase = 'inside';
+          barista.inOffice = true;
+          barista.facing = -1;
+          var dp = iso(OFFICE_DESK.gx, OFFICE_DESK.gy, 28);
+          spawnSparkles(dp.x, dp.y, '#FFE2A8', 10);
+          if (barista.pendingAction === 'office') barista.openHqTimer = 0.45;
           barista.pendingAction = null;
-          barista.officePhase = 'entering';
-          barista.officeTimer = 0;
+        } else if (barista.officePhase === 'toCafe') {
+          barista.officePhase = null;
+          barista.inOffice = false;
+          var qSt = barista.queuedAfterOffice;
+          barista.queuedAfterOffice = null;
+          if (qSt) dispatchBaristaTo(qSt);
         } else if (barista.pendingAction) {
           var act = barista.pendingAction;
           barista.pendingAction = null;
@@ -2568,8 +2659,8 @@
     var curbH = Math.max(6, TILE_H * 0.28);
 
     // 1. Continuous L-shaped Cobblestone Avenue filling below the café's front edges
-    var rBackL = streetIso(-9, 5.95), rCorner = streetIso(5.95, 5.95), rBackR = streetIso(5.95, -9);
-    var rRightFar = streetIso(22, -9), rLeftFar = streetIso(-9, 22);
+    var rBackL = streetIso(-14, 5.95), rCorner = streetIso(5.95, 5.95), rBackR = streetIso(5.95, -14);
+    var rRightFar = streetIso(34, -14), rLeftFar = streetIso(-14, 34);
     ctx.save();
     var roadGrad = ctx.createLinearGradient(0, rCorner.y - 40 * s, 0, H);
     roadGrad.addColorStop(0, lerpHex('#C8A58C', '#473640', n));
@@ -2607,9 +2698,9 @@
     var cobFillA = lerpHex('#D8B89E', '#54404B', n);
     var cobFillB = lerpHex('#CFAF94', '#4B3943', n);
     var cobFillC = lerpHex('#C7A489', '#45343E', n);
-    for (var cx = -5; cx <= 24; cx += 0.68) {
+    for (var cx = -8; cx <= 32; cx += 0.68) {
       var rowIdx = Math.round(cx / 0.68);
-      for (var cy = -5; cy <= 24; cy += 0.52) {
+      for (var cy = -12; cy <= 28; cy += 0.52) {
         if (cx < sw.maxX + 0.05 && cy < sw.maxY + 0.05) continue;
         var stg = (rowIdx % 2 === 0) ? 0 : 0.26;
         var c0 = streetIso(cx + 0.04, cy + stg + 0.04);
@@ -2659,7 +2750,7 @@
 
     // Soft gutter drop shadow right below the stone curb edge
     ctx.fillStyle = 'rgba(72, 42, 44, ' + (0.20 + n * 0.14).toFixed(2) + ')';
-    var gsL = streetIso(-9, sw.maxY), gsC = streetIso(sw.maxX, sw.maxY), gsR = streetIso(sw.maxX, -9);
+    var gsL = streetIso(-14, sw.maxY), gsC = streetIso(sw.maxX, sw.maxY), gsR = streetIso(sw.maxX, -14);
     var gsL2 = streetIso(-9, sw.maxY + 0.38), gsC2 = streetIso(sw.maxX + 0.38, sw.maxY + 0.38), gsR2 = streetIso(sw.maxX + 0.38, -9);
     ctx.beginPath();
     ctx.moveTo(gsL.x, gsL.y + curbH); ctx.lineTo(gsC.x, gsC.y + curbH); ctx.lineTo(gsR.x, gsR.y + curbH);
@@ -3232,6 +3323,10 @@
 
     drawStreetGround();
 
+    if (hasExp('exp_office')) {
+      drawFullOfficeBackdrop();
+    }
+
     var wallH = TILE_H * 4.5;
     var roomDay = getSprite('room_day');
     var roomNight = getSprite('room_night');
@@ -3320,6 +3415,7 @@
     var rNight = !!getSprite('room_night');
     var key = W + 'x' + H + '@' + DPR +
       '|z' + Math.round(camZoom * userZoom * 100) +
+      '|px' + Math.round(camPanX) + '|py' + Math.round(camPanY) +
       '|n' + Math.round(nightAlpha * 24) +
       '|e' + (S.ownedExpansions || []).join(',') +
       '|l' + (S.lightsOn ? 1 : 0) +
@@ -3332,10 +3428,8 @@
       bgCachePanY = camPanY;
     }
 
-    // Fill warm/dusk base behind cache when actively panning, then blit pre-rendered scene shifted seamlessly!
-    ctx.fillStyle = nightAlpha > 0.5 ? '#48353D' : '#F3DEC0';
-    ctx.fillRect(0, 0, W, H);
-    ctx.drawImage(bgCacheCanvas, camPanX - bgCachePanX, camPanY - bgCachePanY, W, H);
+    ctx.drawImage(bgCacheCanvas, 0, 0, W, H);
+
 
     // Lightweight animated fairy-light & pendant glows synced to the painted bulbs
     if (rDay) {
@@ -3506,14 +3600,91 @@
 
   function getOfficeGeometry() {
     var s = TILE_W / 60;
-    var door = getOfficeDoorRect();
-    // Anchor the Office Loft floor flush atop the café's upper-right roof wall directly above the Office Door!
-    var wallTopY = door.pL.y - bgH * 0.208;
-    var cx = door.cx + 4 * s;
-    var cy = wallTopY - 10 * s;
-    return { cx: cx, cy: cy, x: cx, y: cy - 12 * s, s: s, r: Math.max(48, 52 * s), wallTopY: wallTopY, door: door };
+    var rr = getOfficeRoomRect();
+    var dp = iso(OFFICE_DESK.gx, OFFICE_DESK.gy, 44 * s);
+    return {
+      cx: dp.x, cy: dp.y, x: dp.x, y: dp.y, s: s,
+      r: Math.max(54, 62 * s),
+      room: rr,
+      door: getOfficeDoorRect()
+    };
   }
   function getOfficeHitbox() { return getOfficeGeometry(); }
+
+  function drawFullOfficeBackdrop() {
+    var rr = getOfficeRoomRect();
+    var s = TILE_W / 60;
+    var n = nightAlpha;
+
+    // 1. Connecting honey-oak breezeway walkway bridge joining Café's OFFICE door -> Office doorway!
+    var b0 = iso(4.52, 0.0, 0), b1 = iso(5.65, 0.0, 0);
+    var b2 = iso(OFFICE_ORIGIN.gx + 0.16, OFFICE_ORIGIN.gy + 4.75, 0);
+    var b3 = iso(OFFICE_ORIGIN.gx + 0.16, OFFICE_ORIGIN.gy + 5.85, 0);
+    var slabH = Math.max(8, TILE_H * 0.44);
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.3, 1.8 * s);
+    // Soft bridge shadow
+    ctx.fillStyle = 'rgba(78, 45, 42, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(b0.x, b0.y + slabH + 6 * s); ctx.lineTo(b1.x, b1.y + slabH + 6 * s);
+    ctx.lineTo(b2.x, b2.y + slabH + 6 * s); ctx.lineTo(b3.x, b3.y + slabH + 6 * s);
+    ctx.closePath(); ctx.fill();
+    // Front oak slab edge of bridge
+    ctx.fillStyle = lerpHex('#9E673D', '#5F3D33', n);
+    ctx.beginPath();
+    ctx.moveTo(b1.x, b1.y); ctx.lineTo(b3.x, b3.y);
+    ctx.lineTo(b3.x, b3.y + slabH); ctx.lineTo(b1.x, b1.y + slabH);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Honey-oak walkway floor planks
+    ctx.fillStyle = lerpHex('#E3B680', '#9E7454', n);
+    ctx.beginPath();
+    ctx.moveTo(b0.x, b0.y); ctx.lineTo(b1.x, b1.y);
+    ctx.lineTo(b3.x, b3.y); ctx.lineTo(b2.x, b2.y);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Warm cream back & front handrails along the breezeway
+    ctx.strokeStyle = lerpHex('#FFF1D9', '#A89080', n);
+    ctx.lineWidth = Math.max(2.0, 2.8 * s);
+    ctx.beginPath();
+    ctx.moveTo(b0.x, b0.y - 12 * s); ctx.lineTo(b2.x, b2.y - 12 * s);
+    ctx.stroke();
+    ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.0, 1.3 * s);
+    ctx.beginPath();
+    ctx.moveTo(b0.x, b0.y - 12 * s); ctx.lineTo(b2.x, b2.y - 12 * s);
+    ctx.moveTo(b1.x, b1.y - 12 * s); ctx.lineTo(b3.x, b3.y - 12 * s);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Full-scale 6x6 Manager's Office Day/Night anime room artwork (exact 1:1 scale as main café!)
+    var oDay = getSprite('office_day');
+    var oNight = getSprite('office_night');
+    if (oDay) {
+      ctx.drawImage(oDay, rr.x, rr.y, rr.w, rr.h);
+      if (nightAlpha > 0.01 && oNight) {
+        ctx.save();
+        ctx.globalAlpha = nightAlpha;
+        ctx.drawImage(oNight, rr.x, rr.y, rr.w, rr.h);
+        ctx.restore();
+      }
+    } else {
+      // Clean fallback cutaway box before WebP finishes loading
+      var p0 = iso(OFFICE_ORIGIN.gx, OFFICE_ORIGIN.gy, 0), p1 = iso(OFFICE_ORIGIN.gx + 6, OFFICE_ORIGIN.gy, 0);
+      var p2 = iso(OFFICE_ORIGIN.gx + 6, OFFICE_ORIGIN.gy + 6, 0), p3 = iso(OFFICE_ORIGIN.gx, OFFICE_ORIGIN.gy + 6, 0);
+      ctx.fillStyle = '#E6BA84'; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+
+    // 3. Cozy woven threshold doormat right inside the Office's breezeway entrance!
+    var m0 = iso(OFFICE_ORIGIN.gx + 0.14, OFFICE_ORIGIN.gy + 4.86, 0);
+    var m1 = iso(OFFICE_ORIGIN.gx + 0.88, OFFICE_ORIGIN.gy + 4.86, 0);
+    var m2 = iso(OFFICE_ORIGIN.gx + 0.88, OFFICE_ORIGIN.gy + 5.72, 0);
+    var m3 = iso(OFFICE_ORIGIN.gx + 0.14, OFFICE_ORIGIN.gy + 5.72, 0);
+    ctx.save();
+    ctx.fillStyle = n > 0.5 ? '#8F5948' : '#C27E5B';
+    ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.2, 1.5 * s);
+    ctx.beginPath(); ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.lineTo(m3.x, m3.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
 
   function drawOfficeDoor() {
     var d = getOfficeDoorRect();
@@ -3567,22 +3738,7 @@
     }
     if (S.lightsOn) drawGlow(d.cx, d.cy - 4 * s, 26 * s, 'rgba(255, 232, 152, 0.95)', 0.25 + officeDoorOpen * 0.45);
 
-    // If girlfriend is stepping into/out of the doorway, render her RIGHT inside the open door!
-    if (barista.officePhase === 'entering' || barista.officePhase === 'leaving') {
-      var prog = barista.officePhase === 'entering'
-        ? Math.min(1, barista.officeTimer / 0.46)
-        : Math.max(0, 1 - barista.officeTimer / 0.40);
-      var bx = d.cx + prog * 4 * s;
-      var by = (pL.y + pR.y) * 0.5 - prog * dh * 0.44 - Math.abs(Math.sin(barista.walkPhase)) * 3 * s;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(pL.x, pL.y + 4 * s); ctx.lineTo(pL.x, pL.y - dh);
-      ctx.lineTo(pR.x, pR.y - dh); ctx.lineTo(pR.x, pR.y + 4 * s);
-      ctx.closePath(); ctx.clip();
-      ctx.globalAlpha = Math.max(0.2, 1 - prog * 0.65);
-      drawSpriteAt('barista', bx, by + 3 * s, 72 * s * (1 - prog * 0.16), { byHeight: true, anchorY: 0.96 });
-      ctx.restore();
-    }
+    // Warm golden doorway hall peek when swinging open!
 
     // Swinging honey-oak paneled door leaf hinged on left jamb!
     var swing = Math.max(0.18, Math.cos(officeDoorOpen * 1.18));
@@ -3623,122 +3779,73 @@
   }
 
   function drawOfficeLoft() {
-    var g = getOfficeGeometry();
-    var cx = g.cx, cy = g.cy, s = g.s;
+    var rr = getOfficeRoomRect();
+    var s = TILE_W / 60;
     var n = nightAlpha;
-    var fw = 52 * s, fh = 24 * s, wallH = 42 * s;
-    var door = g.door;
 
     ctx.save();
-    ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.3, 1.7 * s); ctx.lineJoin = 'round';
-
-    // Cozy honey-oak paneled stairwell column rising straight up from the doorway lintel into the Office Loft!
-    var stTopY = cy + fh * 0.35;
-    var stL = door.pL.x - 2 * s, stR = door.pR.x + 2 * s;
-    ctx.fillStyle = lerpHex('#C88D56', '#7A513B', n);
-    ctx.beginPath();
-    ctx.moveTo(stL, door.pL.y - door.dh - 2 * s);
-    ctx.lineTo(stR, door.pR.y - door.dh - 2 * s);
-    ctx.lineTo(stR, stTopY);
-    ctx.lineTo(stL, stTopY);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Inner cream stairwell wainscot + warm wood vertical slats + glowing brass mini wall sconce
-    ctx.fillStyle = lerpHex('#F4DFC0', '#A88C7B', n);
-    ctx.fillRect(stL + 4 * s, stTopY + 3 * s, (stR - stL) - 8 * s, Math.max(6, (door.pL.y - door.dh) - stTopY - 4 * s));
-    ctx.strokeStyle = 'rgba(89, 52, 54, 0.28)'; ctx.lineWidth = Math.max(0.9, 1.1 * s);
-    var slCount = 3;
-    for (var sl = 1; sl <= slCount; sl++) {
-      var slx = stL + ((stR - stL) * sl) / (slCount + 1);
-      ctx.beginPath(); ctx.moveTo(slx, stTopY + 2 * s); ctx.lineTo(slx, door.pL.y - door.dh - 2 * s); ctx.stroke();
+    // 1. Animated warm fairy lights & hanging pendant lamp synced to S.lightsOn & nightAlpha
+    if (S.lightsOn) {
+      var gm = 0.28 + n * 0.62;
+      var oBulbs = [
+        [0.165, 0.325, 0.045], [0.220, 0.255, 0.040], [0.285, 0.210, 0.040],
+        [0.340, 0.162, 0.040], [0.405, 0.135, 0.040], [0.460, 0.105, 0.040]
+      ];
+      for (var bi = 0; bi < oBulbs.length; bi++) {
+        var bp = 0.8 + Math.sin(clockT * 2.5 + bi * 1.1) * 0.2;
+        drawGlow(rr.x + oBulbs[bi][0] * rr.w, rr.y + oBulbs[bi][1] * rr.h, oBulbs[bi][2] * rr.w, 'rgba(255, 240, 178, 0.95)', gm * bp * 0.55);
+      }
+      var pp = 0.9 + Math.sin(clockT * 1.8) * 0.1;
+      drawGlow(rr.x + 0.562 * rr.w, rr.y + 0.242 * rr.h, 0.115 * rr.w, 'rgba(255, 236, 172, 0.95)', gm * pp * 0.65);
     }
-    // Cute tiny brass wall sconce lighting the staircase up to the Office
-    var scY = (stTopY + (door.pL.y - door.dh)) * 0.5;
-    if (S.lightsOn) drawGlow(door.cx, scY, 16 * s, 'rgba(255, 232, 152, 0.95)', 0.35 + n * 0.4);
-    ctx.fillStyle = S.lightsOn ? '#FFF3B6' : '#DFD2C0';
-    ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.0, 1.2 * s);
-    ctx.beginPath(); ctx.arc(door.cx, scY, 2.8 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-    ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.3, 1.7 * s);
-    var pT = { x: cx, y: cy - fh * 0.5 }, pR = { x: cx + fw, y: cy };
-    var pB = { x: cx, y: cy + fh * 0.5 }, pL = { x: cx - fw, y: cy };
-    var slab = 7.5 * s;
-    // Honey-oak floor foundation slab resting right on the roof wall connector
-    ctx.fillStyle = lerpHex('#A97047', '#6A443A', n);
-    ctx.beginPath(); ctx.moveTo(pL.x, pL.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pB.x, pB.y + slab); ctx.lineTo(pL.x, pL.y + slab); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = lerpHex('#8A5635', '#553630', n);
-    ctx.beginPath(); ctx.moveTo(pB.x, pB.y); ctx.lineTo(pR.x, pR.y); ctx.lineTo(pR.x, pR.y + slab); ctx.lineTo(pB.x, pB.y + slab); ctx.closePath(); ctx.fill(); ctx.stroke();
-
-    // Cream interior walls
-    ctx.fillStyle = lerpHex('#FFF2DB', '#C8AC98', n);
-    ctx.beginPath(); ctx.moveTo(pT.x, pT.y); ctx.lineTo(pL.x, pL.y); ctx.lineTo(pL.x, pL.y - wallH); ctx.lineTo(pT.x, pT.y - wallH); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = lerpHex('#F6E0BE', '#B89A89', n);
-    ctx.beginPath(); ctx.moveTo(pT.x, pT.y); ctx.lineTo(pR.x, pR.y); ctx.lineTo(pR.x, pR.y - wallH); ctx.lineTo(pT.x, pT.y - wallH); ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Floor deck
-    ctx.fillStyle = lerpHex('#E6BA84', '#A07454', n);
-    ctx.beginPath(); ctx.moveTo(pT.x, pT.y); ctx.lineTo(pR.x, pR.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pL.x, pL.y); ctx.closePath(); ctx.fill(); ctx.stroke();
-
-    // Left sunlit window pane with mullion crossbars
-    ctx.fillStyle = n > 0.5 ? '#7E90B0' : '#FFEFC2';
-    ctx.beginPath();
-    ctx.moveTo(cx - 35 * s, cy - 12 * s); ctx.lineTo(cx - 16 * s, cy - 17 * s);
-    ctx.lineTo(cx - 16 * s, cy - 32 * s); ctx.lineTo(cx - 35 * s, cy - 27 * s);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx - 25.5 * s, cy - 14.5 * s); ctx.lineTo(cx - 25.5 * s, cy - 29.5 * s);
-    ctx.moveTo(cx - 35 * s, cy - 19.5 * s); ctx.lineTo(cx - 16 * s, cy - 24.5 * s);
-    ctx.stroke();
-
-    // Corkboard on right wall with live pins for open sister cafés
-    if (!drawSpriteAt('prop_corkboard', cx + 22 * s, cy - 7 * s, 28 * s, { anchorY: 0.92, flipX: true })) {
-      ctx.fillStyle = '#C99668';
-      ctx.beginPath();
-      ctx.moveTo(cx + 12 * s, cy - 16 * s); ctx.lineTo(cx + 34 * s, cy - 10 * s);
-      ctx.lineTo(cx + 34 * s, cy - 26 * s); ctx.lineTo(cx + 12 * s, cy - 32 * s);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
+    // 2. Live colored franchise pins perched directly onto the painted wood-framed corkboard!
     var openCount = getOpenBranchIds().length;
     var pinCols = ['#E47F7B', '#7E9A68', '#E59A4B', '#7CA0B2'];
-    for (var pi = 0; pi < openCount; pi++) {
+    var pinSpots = [[0.768, 0.425], [0.808, 0.455], [0.856, 0.435], [0.888, 0.482]];
+    ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.2, 1.5 * s);
+    for (var pi = 0; pi < openCount && pi < pinSpots.length; pi++) {
+      var px = rr.x + pinSpots[pi][0] * rr.w;
+      var py = rr.y + pinSpots[pi][1] * rr.h;
       ctx.fillStyle = pinCols[pi % pinCols.length];
-      ctx.beginPath(); ctx.arc(cx + (16 + pi * 3.8) * s, cy - (21 - (pi % 2) * 4.5) * s, 2.2 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, py, 4.2 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
 
-    // Girlfriend barista physically standing at her Office desk when inside!
-    if (barista.inOffice) {
-      var idleBob = Math.sin(clockT * 2.4) * 1.1 * s;
-      drawShadow(cx + 8 * s, cy + 1 * s, 10 * s, 4 * s, 0.20);
-      drawSpriteAt('barista', cx + 8 * s, cy + 3 * s - idleBob, 42 * s, { byHeight: true, flipX: true, anchorY: 0.96 });
-    }
-
-    // Honey-oak desk & glowing laptop sprite
-    if (!drawSpriteAt('prop_office_desk', cx - 10 * s, cy + 8 * s, 39 * s, { anchorY: 0.92 })) {
-      ctx.fillStyle = '#C88D56';
-      drawRoundRect(ctx, cx - 26 * s, cy - 12 * s, 26 * s, 10 * s, 2.5 * s); ctx.fill(); ctx.stroke();
-    }
-    if (S.lightsOn) drawGlow(cx - 14 * s, cy - 18 * s, 18 * s, 'rgba(198, 236, 248, 0.9)', 0.30 + n * 0.35);
-
-    // Mini corner olive tree inside Office
-    drawSpriteAt('prop_olive_tree', cx + 30 * s, cy + 5 * s, 20 * s, { anchorY: 0.94 });
-
-    if (S.lightsOn) drawGlow(cx, cy - 37 * s, 25 * s, 'rgba(255, 232, 152, 0.95)', 0.25 + n * 0.45);
-    ctx.fillStyle = S.lightsOn ? '#FFF3B6' : '#DFD2C0';
-    ctx.beginPath(); ctx.arc(cx, cy - 38 * s, 3.8 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // Floating clickable "Office HQ" badge pill perched neatly above the Office roof!
-    var bob = Math.sin(clockT * 2.8) * 1.6 * s;
-    var hasVault = (S.hq && S.hq.vault > 0);
-    var label = hasVault ? ('HQ +' + S.hq.vault + '♥') : 'Office HQ';
-    ctx.font = '800 ' + Math.round(9.5 * s) + 'px sans-serif';
-    var bw = ctx.measureText(label).width + 13 * s;
-    var bx = cx - bw * 0.5, by = cy - wallH - 18 * s + bob;
-    ctx.fillStyle = hasVault ? '#FFD68A' : 'rgba(255, 248, 236, 0.96)';
-    drawRoundRect(ctx, bx, by, bw, 16 * s, 8 * s);
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = LINE; ctx.textAlign = 'center';
-    ctx.fillText(label, cx, by + 11.2 * s);
     ctx.restore();
   }
 
+  function drawOfficeFloatingPills() {
+    if (!hasExp('exp_office')) return;
+    var s = TILE_W / 60;
+    ctx.save();
+    ctx.strokeStyle = LINE; ctx.lineWidth = Math.max(1.3, 1.7 * s);
+    // Floating clickable "Office HQ" / "HQ +X♥" pill right above the full-scale Manager's Desk!
+    var dp = iso(OFFICE_DESK.gx, OFFICE_DESK.gy, 88 * s);
+    var bob = Math.sin(clockT * 2.8) * 2.0 * s;
+    var hasVault = (S.hq && S.hq.vault > 0);
+    var label = hasVault ? ('HQ +' + S.hq.vault + '♥') : 'Office HQ';
+    ctx.font = '800 ' + Math.round(10.5 * s) + 'px sans-serif';
+    var bw = ctx.measureText(label).width + 16 * s;
+    var bx = dp.x - bw * 0.5, by = dp.y - 10 * s + bob;
+    ctx.fillStyle = hasVault ? '#FFD68A' : 'rgba(255, 248, 236, 0.97)';
+    drawRoundRect(ctx, bx, by, bw, 20 * s, 10 * s);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = LINE; ctx.textAlign = 'center';
+    ctx.fillText(label, dp.x, by + 13.6 * s);
+
+    // Floating clickable "← Café" pill on the breezeway doorway when focused on Office
+    if (activeRoom === 'office') {
+      var cp = iso(OFFICE_DOOR_IN.gx - 0.15, OFFICE_DOOR_IN.gy + 0.10, 40 * s);
+      ctx.font = '800 ' + Math.round(9.4 * s) + 'px sans-serif';
+      var cw = ctx.measureText('← Café').width + 14 * s;
+      ctx.fillStyle = 'rgba(255, 248, 236, 0.96)';
+      drawRoundRect(ctx, cp.x - cw * 0.5, cp.y - 9.5 * s, cw, 19 * s, 9.5 * s);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = LINE;
+      ctx.fillText('← Café', cp.x, cp.y + 3.4 * s);
+    }
+    ctx.restore();
+  }
   function drawShadow(x, y, rx, ry, alpha) {
     ctx.save();
     ctx.fillStyle = 'rgba(89, 52, 54, ' + (alpha + nightAlpha * 0.08) + ')';
@@ -4256,9 +4363,39 @@
       }
     });
 
-    // Arched honey-oak Office Doorway mounted on back-right wall (connects café -> Office Loft!)
+    // Arched honey-oak Office Doorway mounted on back-right wall + full-scale Office room furniture!
     if (hasExp('exp_office')) {
       drawables.push({ depth: 0.15, fn: drawOfficeDoor });
+      var oGx = OFFICE_ORIGIN.gx, oGy = OFFICE_ORIGIN.gy;
+      // Flat braided rug under desk & cozy reading nook (drawn beneath Office furniture & barista!)
+      drawables.push({
+        depth: -10,
+        fn: function() {
+          var rp = iso(oGx + 3.25, oGy + 3.50, 0);
+          drawSpriteAt('prop_rug_round', rp.x, rp.y, TILE_W * 2.15, { anchorY: 0.5 });
+        }
+      });
+      var offProps = [
+        { key: 'prop_olive_tree',    lx: 0.80, ly: 0.90, w: 0.94, aY: 0.95 },
+        { key: 'prop_lavender_pot',  lx: 5.15, ly: 0.92, w: 0.60, aY: 0.95 },
+        { key: 'prop_record_player', lx: 0.86, ly: 3.25, w: 0.96, aY: 0.92 },
+        { key: 'prop_office_desk',   lx: 2.55, ly: 2.38, w: 1.56, aY: 0.90, glowCool: true },
+        { key: 'decor_lamp',         lx: 5.26, ly: 3.35, w: 0.54, aY: 0.95, glowWarm: true },
+        { key: 'decor_armchair',     lx: 4.55, ly: 4.18, w: 1.18, aY: 0.92 }
+      ];
+      offProps.forEach(function(op) {
+        drawables.push({
+          depth: (oGx + op.lx) + (oGy + op.ly),
+          fn: function() {
+            var p = iso(oGx + op.lx, oGy + op.ly, 0);
+            var s = TILE_W / 60;
+            drawShadow(p.x, p.y + TILE_H * 0.12, TILE_W * op.w * 0.36, TILE_H * op.w * 0.22, 0.18);
+            if (op.glowWarm && S.lightsOn) drawGlow(p.x, p.y - 52 * s, 44 * s, 'rgba(255, 232, 156, 0.95)', 0.40 + nightAlpha * 0.48);
+            drawSpriteAt(op.key, p.x, p.y + TILE_H * 0.18, TILE_W * op.w, { anchorY: op.aY });
+            if (op.glowCool && S.lightsOn) drawGlow(p.x - 4 * s, p.y - 36 * s, 26 * s, 'rgba(198, 236, 248, 0.95)', 0.24 + nightAlpha * 0.40);
+          }
+        });
+      });
     }
 
     // Patio, Terrace & Conservatory Planter Boxes tucked cleanly along outer railings (extra table breathing room!)
@@ -4373,17 +4510,15 @@
       });
     }
 
-    if (!barista.inOffice && barista.officePhase !== 'entering' && barista.officePhase !== 'leaving') {
-      drawables.push({
-        depth: barista.gx + barista.gy + 0.1,
-        fn: function() {
-          drawChibi(barista.gx, barista.gy, {
-            isBarista: true, coat: '#E59A4B', hair: '#5A3936', bun: true,
-            moving: barista.moving, walkPhase: barista.walkPhase, hop: barista.hop
-          });
-        }
-      });
-    }
+    drawables.push({
+      depth: barista.gx + barista.gy + 0.1,
+      fn: function() {
+        drawChibi(barista.gx, barista.gy, {
+          isBarista: true, coat: '#E59A4B', hair: '#5A3936', bun: true,
+          moving: barista.moving, walkPhase: barista.walkPhase, hop: barista.hop
+        });
+      }
+    });
     for (var hi = 0; hi < helpers.length; hi++) {
       (function(h) {
         drawables.push({
@@ -4508,6 +4643,8 @@
       ctx.restore();
     }
 
+    drawOfficeFloatingPills();
+
     // Weather & Ambient Season Layer (Sunny Golden Beams / Gentle Rain + Ripples / Blossom Petals!)
     if (currentWeather === 'sunny') {
       if (nightAlpha < 0.7) {
@@ -4630,12 +4767,24 @@
       return;
     }
 
-    // Check Connected Office Loft OR Office Door tap (physically walks girlfriend through the door!)
+    // Check Connected full-scale Office Door, Manager's Desk, Corkboard & "← Café" doorway!
     if (hasExp('exp_office')) {
       var ohb = getOfficeGeometry();
       var odr = getOfficeDoorRect();
-      if (Math.hypot(sx - ohb.x, sy - ohb.y) < ohb.r || Math.hypot(sx - odr.cx, sy - odr.cy) < odr.r) {
+      var sOff = TILE_W / 60;
+      var oDoorInPt = iso(OFFICE_DOOR_IN.gx - 0.15, OFFICE_DOOR_IN.gy + 0.10, 26 * sOff);
+      var oCorkPt = { x: ohb.room.x + ohb.room.w * 0.82, y: ohb.room.y + ohb.room.h * 0.45 };
+      if (activeRoom === 'office' && Math.hypot(sx - oDoorInPt.x, sy - oDoorInPt.y) < Math.max(38, 42 * sOff)) {
+        returnToCafe();
+        return;
+      }
+      if (Math.hypot(sx - odr.cx, sy - odr.cy) < odr.r) {
         goToOffice();
+        return;
+      }
+      if (Math.hypot(sx - ohb.x, sy - ohb.y) < ohb.r || Math.hypot(sx - oCorkPt.x, sy - oCorkPt.y) < Math.max(40, 44 * sOff)) {
+        if (barista.inOffice) { openHqModal(); sfxPop(); }
+        else goToOffice();
         return;
       }
     }
@@ -4754,7 +4903,7 @@
     var ks = Object.keys(activePointers);
     if (ks.length >= 2 && pinchStartDist > 12) {
       var d = pointerDist();
-      targetUserZoom = Math.max(0.72, Math.min(1.90, pinchStartZoom * (d / pinchStartDist)));
+      targetUserZoom = Math.max(hasExp('exp_office') ? 0.44 : 0.72, Math.min(1.90, pinchStartZoom * (d / pinchStartDist)));
       clampPan();
       bgPanSettleTimer = 0.16;
       dragMoved = true;
@@ -4783,7 +4932,7 @@
   canvas.addEventListener('wheel', function(ev) {
     ev.preventDefault();
     var factor = ev.deltaY < 0 ? 1.12 : 0.89;
-    targetUserZoom = Math.max(0.72, Math.min(1.90, targetUserZoom * factor));
+    targetUserZoom = Math.max(hasExp('exp_office') ? 0.44 : 0.72, Math.min(1.90, targetUserZoom * factor));
     clampPan();
     bgPanSettleTimer = 0.16;
   }, { passive: false });
@@ -5361,10 +5510,12 @@
   document.getElementById('btnZoomIn').onclick = function() {
     targetUserZoom = Math.min(1.90, targetUserZoom * 1.22); clampPan(); bgPanSettleTimer = 0.14; sfxPop();
   };
+  document.getElementById('btnBackCafe').onclick = function() { returnToCafe(); };
   document.getElementById('btnZoomOut').onclick = function() {
-    targetUserZoom = Math.max(0.72, targetUserZoom / 1.22); clampPan(); bgPanSettleTimer = 0.14; sfxPop();
+    targetUserZoom = Math.max(hasExp('exp_office') ? 0.44 : 0.72, targetUserZoom / 1.22); clampPan(); bgPanSettleTimer = 0.14; sfxPop();
   };
   document.getElementById('btnZoomReset').onclick = function() {
+    activeRoom = 'cafe'; syncBackCafeBtn();
     targetUserZoom = 1.0; targetPanX = 0; targetPanY = 0; bgPanSettleTimer = 0.14; sfxPop();
   };
   document.getElementById('closeHq').onclick = closeModals;
